@@ -6,6 +6,7 @@ const CONFIG = {
   salesPhone1: "60163360198",
   salesPhone2: "60162300198",
   salesEmail: "xpressusedcar600198@gmail.com",
+  featuredYouTubeId: "oX7XJX15wOc",
   businessName: "Xpress Auto Sdn Bhd",
   incorporationDate: "2022-04-15",
   itemsPerPage: 6
@@ -41,6 +42,20 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function setFeaturedYouTubeId(value) {
+  const videoId = String(value || "").trim();
+  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+    console.warn("Ignoring invalid featuredYouTubeId setting.");
+    return;
+  }
+
+  CONFIG.featuredYouTubeId = videoId;
+  const iframe = document.getElementById("featuredWalkaroundFrame");
+  if (iframe && iframe.dataset.videoId !== videoId) {
+    iframe.src = "https://www.youtube.com/embed/" + videoId;
+    iframe.dataset.videoId = videoId;
+  }
+}
 function getSafeMediaURL(value, fallback = "assets/brand/logo.png") {
   const url = String(value || "").trim();
   if (!url) return fallback;
@@ -69,12 +84,17 @@ function getAvailableCarsOnly() {
   return allCars.filter((car) => String(car.status || "").trim().toLowerCase() !== "sold");
 }
 
+function getAvailablePlatesOnly() {
+  return allPlates.filter((plate) => String(plate.status || "").trim().toLowerCase() !== "sold");
+}
+
 function createSlugFromTitle(title) {
   return (title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
 function initializeData() {
   updateDynamicYearsInBusiness();
+  setFeaturedYouTubeId(CONFIG.featuredYouTubeId);
   restoreFiltersFromURL();
 
   if (typeof numberPlatesData !== "undefined" && Array.isArray(numberPlatesData)) {
@@ -96,6 +116,7 @@ function initializeData() {
           if (data.salesPhone1) CONFIG.salesPhone1 = data.salesPhone1;
           if (data.salesPhone2) CONFIG.salesPhone2 = data.salesPhone2;
           if (data.salesEmail) CONFIG.salesEmail = data.salesEmail;
+          if (data.featuredYouTubeId) setFeaturedYouTubeId(data.featuredYouTubeId);
           applyDynamicContacts();
         }
       });
@@ -299,9 +320,7 @@ function updateCarCounters() {
 }
 
 function updatePlateCounters() {
-  const availablePlates = allPlates.filter(
-    (p) => !p.status || p.status.toLowerCase() !== "sold"
-  );
+  const availablePlates = getAvailablePlatesOnly();
   const plateCountEl = document.getElementById("countPlatesBadge");
   if (plateCountEl) plateCountEl.innerText = availablePlates.length;
 }
@@ -507,7 +526,7 @@ function renderPlatesGrid() {
   if (!grid) return;
 
   grid.innerHTML = "";
-  const availablePlates = allPlates.filter((p) => !p.status || p.status.toLowerCase() !== "sold");
+  const availablePlates = getAvailablePlatesOnly();
 
   availablePlates.forEach((p) => {
     const plate = String(p.plate || "");
@@ -824,7 +843,7 @@ function populateBookingVehicleDropdown(filterQuery = "", preselectValue = "") {
 
   const q = filterQuery.toLowerCase().trim();
   const availableCars = getAvailableCarsOnly();
-  const availablePlates = allPlates.filter(p => !p.status || p.status.toLowerCase() !== "sold");
+  const availablePlates = getAvailablePlatesOnly();
 
   const filteredCars = availableCars.filter(c =>
     !q ||
