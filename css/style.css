@@ -462,6 +462,10 @@ nav a:hover {
   border-color: var(--accent);
 }
 
+.filter-item select {
+  cursor: pointer;
+}
+
 /* ========================================== */
 /* 7. INVENTORY & CAR CARDS                   */
 /* ========================================== */
@@ -532,9 +536,19 @@ nav a:hover {
   position: relative;
   overflow: hidden;
   height: 190px;
-  background: linear-gradient(90deg, #0f172a 25%, #1e293b 50%, #0f172a 75%);
+  background: #0f172a;
+}
+
+.card-img-wrapper.is-loading,
+.modal-main-img-wrapper.is-loading {
+  background: linear-gradient(110deg, #1e293b 8%, #334155 18%, #1e293b 33%);
   background-size: 200% 100%;
   animation: shimmer 2s infinite linear;
+}
+
+.card-img-wrapper.is-loading .car-card-img,
+.modal-main-img-wrapper.is-loading .modal-main-img {
+  opacity: 0;
 }
 
 @keyframes shimmer {
@@ -547,7 +561,7 @@ nav a:hover {
   height: 100%;
   object-fit: cover;
   cursor: pointer;
-  transition: transform 0.35s ease;
+  transition: transform 0.35s ease, opacity 0.2s ease;
   display: block;
 }
 
@@ -928,6 +942,7 @@ nav a:hover {
   height: 100%;
   object-fit: cover;
   display: block;
+  transition: opacity 0.2s ease;
 }
 
 .modal-nav-arrow {

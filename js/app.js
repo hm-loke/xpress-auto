@@ -11,6 +11,8 @@ const CONFIG = {
   itemsPerPage: 6
 };
 
+const defaultDocumentTitle = document.title;
+
 // Firebase Web Keys
 const firebaseConfig = {
   apiKey: "AIzaSyBm8-nZfajStErxzDQpbABdrY4ivBLEETg",
@@ -33,6 +35,23 @@ let deepLinkHandled = false;
 let activeModalCar = null;
 let activeGalleryIndex = 0;
 
+function escapeHTML(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
+
+function getSafeMediaURL(value, fallback = "assets/brand/logo.png") {
+  const url = String(value || "").trim();
+  if (!url) return fallback;
+  try {
+    const parsed = new URL(url, window.location.href);
+    if (parsed.protocol === "http:" || parsed.protocol === "https:") return url;
+  } catch (error) {
+    return fallback;
+  }
+  return fallback;
+}
 // ==========================================
 // 1. DATA INITIALIZATION & REAL-TIME LISTENER
 // ==========================================
@@ -207,7 +226,7 @@ function populateBrandDropdown() {
   const available = getAvailableCarsOnly();
   const brands = [...new Set(available.map(c => c.brand).filter(Boolean))].sort();
   brandSelect.innerHTML = `<option value="All">All Brands</option>` +
-    brands.map(b => `<option value="${b}">${b}</option>`).join("");
+    brands.map(b => `<option value="${escapeHTML(b)}">${escapeHTML(b)}</option>`).join("");
 
   if (brands.includes(previousVal)) {
     brandSelect.value = previousVal;
@@ -348,57 +367,44 @@ function renderInventoryPage(page = 1) {
   const pageItems = currentFilteredCars.slice(startIndex, startIndex + CONFIG.itemsPerPage);
 
   pageItems.forEach((car) => {
-    const hasVideo = Boolean(car.videoPreview);
+    const safeVideoURL = getSafeMediaURL(car.videoPreview, "");
+    const hasVideo = Boolean(safeVideoURL);
     const badgeClass = getDynamicBadgeClass(car.badge);
-    const carPhone = car.salesPhone || CONFIG.salesPhone1;
+    const carPhone = String(car.salesPhone || CONFIG.salesPhone1).replace(/\D/g, "");
+    const carTitle = String(car.title || "Vehicle");
+    const carId = Number(car.id);
     const priceFormatted = Number(car.price || 0).toLocaleString();
-
-    const waText = encodeURIComponent(
-      `Hi Xpress Auto Sdn Bhd Sales Team, I saw the ${car.title} (RM ${priceFormatted}) on your website. Is it available for a viewing/test drive?`
-    );
-    const emailSubject = encodeURIComponent(`Vehicle Inquiry: ${car.title}`);
-    const emailBody = encodeURIComponent(
-      `Hi Xpress Auto Sdn Bhd Sales Admin,\n\nI saw the ${car.title} (RM ${priceFormatted}) on your website and would like to inquire about availability, loan options, and viewing.\n\nThank you.`
-    );
+    const imageURL = escapeHTML(getSafeMediaURL(car.mainImage));
+    const videoURL = escapeHTML(safeVideoURL);
+    const waText = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Team, I saw the ${carTitle} (RM ${priceFormatted}) on your website. Is it available for a viewing/test drive?`);
+    const emailSubject = encodeURIComponent(`Vehicle Inquiry: ${carTitle}`);
+    const emailBody = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Admin,\n\nI saw the ${carTitle} (RM ${priceFormatted}) on your website and would like to inquire about availability, loan options, and viewing.\n\nThank you.`);
 
     const card = document.createElement("div");
     card.className = "car-card";
     card.innerHTML = `
-      <div class="card-img-wrapper">
-        <span class="badge-tag">${car.bodyType || 'Sedan'}</span>
-        ${car.badge ? `<span class="badge-promo ${badgeClass}">${car.badge}</span>` : ""}
-        <img src="${car.mainImage || 'assets/brand/logo.png'}" alt="${car.title}" class="car-card-img" onclick="openCarModal(${car.id})" loading="lazy" onerror="this.src='assets/brand/logo.png'">
-        ${
-          hasVideo
-            ? `
-              <video class="car-card-video" src="${car.videoPreview}" muted loop playsinline preload="none"></video>
-              <span class="video-badge-indicator">▶ Video</span>
-            `
-            : ""
-        }
+      <div class="card-img-wrapper is-loading">
+        <span class="badge-tag">${escapeHTML(car.bodyType || "Sedan")}</span>
+        ${car.badge ? `<span class="badge-promo ${badgeClass}">${escapeHTML(car.badge)}</span>` : ""}
+        <img src="${imageURL}" alt="${escapeHTML(carTitle)}" class="car-card-img" onclick="openCarModal(${carId})" loading="lazy" onload="this.parentElement.classList.remove('is-loading')" onerror="if (this.src.endsWith('/assets/brand/logo.png')) { this.parentElement.classList.remove('is-loading'); return; } this.src='assets/brand/logo.png'">
+        ${hasVideo ? `<video class="car-card-video" src="${videoURL}" muted loop playsinline preload="none"></video><span class="video-badge-indicator">▶ Video</span>` : ""}
       </div>
       <div class="car-card-body">
-        <div class="car-card-title">${car.title}</div>
+        <div class="car-card-title">${escapeHTML(carTitle)}</div>
         <div class="car-card-price">RM ${priceFormatted}</div>
-        <div class="car-card-meta">
-          <span>📅 ${car.year || 'N/A'}</span>
-          <span>🛣️ ${car.mileage || 'N/A'}</span>
-          <span>⚙️ ${car.engine || 'Standard'}</span>
-        </div>
+        <div class="car-card-meta"><span>📅 ${escapeHTML(car.year || "N/A")}</span><span>🛣️ ${escapeHTML(car.mileage || "N/A")}</span><span>⚙️ ${escapeHTML(car.engine || "Standard")}</span></div>
         <div class="card-btns">
-          <button class="btn-card-details" onclick="openCarModal(${car.id})">Full Specs</button>
-          <a href="mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}" class="btn-card-email" title="Inquire via Email">✉️</a>
-          <a href="https://wa.me/${carPhone}?text=${waText}" target="_blank" rel="noopener" class="btn-card-wa">💬 WhatsApp</a>
+          <button class="btn-card-details" onclick="openCarModal(${carId})">Full Specs</button>
+          <a href="${escapeHTML(`mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}`)}" class="btn-card-email" title="Inquire via Email">✉️</a>
+          <a href="https://wa.me/${escapeHTML(carPhone)}?text=${waText}" target="_blank" rel="noopener" class="btn-card-wa">💬 WhatsApp</a>
         </div>
       </div>
     `;
-
     if (hasVideo) {
       const vid = card.querySelector(".car-card-video");
       card.addEventListener("mouseenter", () => { if (vid) vid.play().catch(() => {}); });
       card.addEventListener("mouseleave", () => { if (vid) { vid.pause(); vid.currentTime = 0; } });
     }
-
     grid.appendChild(card);
   });
 
@@ -416,34 +422,24 @@ function renderPlatesGrid() {
   const availablePlates = allPlates.filter((p) => !p.status || p.status.toLowerCase() !== "sold");
 
   availablePlates.forEach((p) => {
+    const plate = String(p.plate || "");
     const priceFormatted = Number(p.price || 0).toLocaleString();
-    const waText = encodeURIComponent(
-      `Hi Xpress Auto Sdn Bhd Sales Team, I am interested in purchasing the VIP Number Plate ${p.plate} (RM ${priceFormatted}). Please advise on JPJ interchange transfer.`
-    );
-    const emailSubject = encodeURIComponent(`VIP Plate Inquiry: ${p.plate}`);
-    const emailBody = encodeURIComponent(
-      `Hi Xpress Auto Sdn Bhd Sales Admin,\n\nI am interested in the VIP Number Plate ${p.plate} (RM ${priceFormatted}). Please advise on availability and JPJ interchange transfer procedure.\n\nThank you.`
-    );
-
+    const waText = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Team, I am interested in purchasing the VIP Number Plate ${plate} (RM ${priceFormatted}). Please advise on JPJ interchange transfer.`);
+    const emailSubject = encodeURIComponent(`VIP Plate Inquiry: ${plate}`);
+    const emailBody = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Admin,\n\nI am interested in the VIP Number Plate ${plate} (RM ${priceFormatted}). Please advise on availability and JPJ interchange transfer procedure.\n\nThank you.`);
     const card = document.createElement("div");
     card.className = "plate-card";
     card.innerHTML = `
       <div>
-        <div class="plate-type">${p.type || "VIP Number Plate"}</div>
-        <div class="plate-badge-box">
-          <div class="plate-text">${p.plate}</div>
-        </div>
-        <div class="plate-package">${p.package || "Plate Number Only"}</div>
+        <div class="plate-type">${escapeHTML(p.type || "VIP Number Plate")}</div>
+        <div class="plate-badge-box"><div class="plate-text">${escapeHTML(plate)}</div></div>
+        <div class="plate-package">${escapeHTML(p.package || "Plate Number Only")}</div>
         <div class="plate-price">RM ${priceFormatted}</div>
-        <div class="plate-desc">${p.description || ""}</div>
+        <div class="plate-desc">${escapeHTML(p.description || "")}</div>
       </div>
       <div style="display: flex; gap: 0.5rem;">
-        <a href="https://wa.me/${CONFIG.salesPhone1}?text=${waText}" target="_blank" rel="noopener" class="btn-plate-wa" style="flex: 2;">
-          💬 WhatsApp
-        </a>
-        <a href="mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}" class="btn-plate-email" style="flex: 1;">
-          ✉️ Email
-        </a>
+        <a href="https://wa.me/${escapeHTML(String(CONFIG.salesPhone1).replace(/\D/g, ""))}?text=${waText}" target="_blank" rel="noopener" class="btn-plate-wa" style="flex: 2;">💬 WhatsApp</a>
+        <a href="${escapeHTML(`mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}`)}" class="btn-plate-email" style="flex: 1;">✉️ Email</a>
       </div>
     `;
     grid.appendChild(card);
@@ -507,11 +503,13 @@ function handleFilterChange() {
   const searchInput = document.getElementById("searchInput");
   const brandInput = document.getElementById("brandFilter");
   const bodyInput = document.getElementById("bodyFilter");
+  const sortInput = document.getElementById("sortByFilter");
   const budgetInput = document.getElementById("budgetFilter");
 
   const searchVal = searchInput ? searchInput.value.toLowerCase().trim() : "";
   const brandVal = brandInput ? brandInput.value : "All";
   const bodyVal = bodyInput ? bodyInput.value : "All";
+  const sortVal = sortInput ? sortInput.value : "featured";
   const maxPrice = budgetInput ? parseInt(budgetInput.value) : 180000;
 
   const budgetDisplay = document.getElementById("budgetValue");
@@ -523,13 +521,21 @@ function handleFilterChange() {
       (car.title && car.title.toLowerCase().includes(searchVal)) ||
       (car.description && car.description.toLowerCase().includes(searchVal)) ||
       (car.highlights && car.highlights.some((h) => h.toLowerCase().includes(searchVal)));
-    
+
     const matchesBrand = brandVal === "All" || car.brand === brandVal;
     const matchesBody = bodyVal === "All" || car.bodyType === bodyVal;
     const matchesPrice = Number(car.price || 0) <= maxPrice;
 
     return matchesSearch && matchesBrand && matchesBody && matchesPrice;
   });
+
+  if (sortVal === "price-asc") {
+    currentFilteredCars.sort((a, b) => (Number(a.price) || 0) - (Number(b.price) || 0));
+  } else if (sortVal === "price-desc") {
+    currentFilteredCars.sort((a, b) => (Number(b.price) || 0) - (Number(a.price) || 0));
+  } else if (sortVal === "year-desc") {
+    currentFilteredCars.sort((a, b) => (parseInt(b.year, 10) || 0) - (parseInt(a.year, 10) || 0));
+  }
 
   renderInventoryPage(1);
 }
@@ -538,6 +544,7 @@ function resetAllFilters() {
   if (document.getElementById("searchInput")) document.getElementById("searchInput").value = "";
   if (document.getElementById("brandFilter")) document.getElementById("brandFilter").value = "All";
   if (document.getElementById("bodyFilter")) document.getElementById("bodyFilter").value = "All";
+  if (document.getElementById("sortByFilter")) document.getElementById("sortByFilter").value = "featured";
   if (document.getElementById("budgetFilter")) document.getElementById("budgetFilter").value = 180000;
   handleFilterChange();
 }
@@ -551,102 +558,72 @@ function openCarModal(id) {
 
   activeModalCar = car;
   activeGalleryIndex = 0;
-  const carPhone = car.salesPhone || CONFIG.salesPhone1;
-  const priceFormatted = Number(car.price || 0).toLocaleString();
-  const galleryList = Array.isArray(car.gallery) && car.gallery.length > 0 ? car.gallery : [car.mainImage || "assets/brand/logo.png"];
-  const safeVehicleTitle = `${car.title} (RM ${priceFormatted})`.replace(/'/g, "\\'");
-  const safeRawTitle = (car.title || "").replace(/'/g, "\\'");
-
-  const waText = encodeURIComponent(
-    `Hi Xpress Auto Sdn Bhd Sales Team, I would like to inquire about the ${car.title} (RM ${priceFormatted}).`
-  );
-  const emailSubject = encodeURIComponent(`Vehicle Inquiry: ${car.title}`);
-  const emailBody = encodeURIComponent(
-    `Hi Xpress Auto Sdn Bhd Sales Admin,\n\nI would like to inquire about the following vehicle:\n• Model: ${car.title}\n• Price: RM ${priceFormatted}\n• Year: ${car.year || 'N/A'}\n• Mileage: ${car.mileage || 'N/A'}\n\nPlease advise on availability and loan options.\n\nThank you.`
-  );
-
+  const carPhone = String(car.salesPhone || CONFIG.salesPhone1).replace(/\D/g, "");
+  const carTitle = String(car.title || "Vehicle");
+  document.title = `${carTitle} | ${CONFIG.businessName}`;
+  const priceValue = Number(car.price) || 0;
+  const priceFormatted = priceValue.toLocaleString();
+  const galleryList = (Array.isArray(car.gallery) && car.gallery.length > 0 ? car.gallery : [car.mainImage])
+    .map(getSafeMediaURL);
+  const waText = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Team, I would like to inquire about the ${carTitle} (RM ${priceFormatted}).`);
+  const emailSubject = encodeURIComponent(`Vehicle Inquiry: ${carTitle}`);
+  const emailBody = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Admin,\n\nI would like to inquire about the following vehicle:\n• Model: ${carTitle}\n• Price: RM ${priceFormatted}\n• Year: ${car.year || "N/A"}\n• Mileage: ${car.mileage || "N/A"}\n\nPlease advise on availability and loan options.\n\nThank you.`);
   const content = document.getElementById("modalContent");
-
   const thumbsHTML = galleryList.map((img, index) =>
-    `<img src="${img}" onclick="jumpModalGallery(${index})" alt="Thumbnail ${index + 1}" class="modal-thumb ${index === 0 ? "active-thumb" : ""}" onerror="this.src='assets/brand/logo.png'">`
+    `<img src="${escapeHTML(img)}" onclick="jumpModalGallery(${index})" alt="Thumbnail ${index + 1}" class="modal-thumb ${index === 0 ? "active-thumb" : ""}" onerror="if (this.src.endsWith('/assets/brand/logo.png')) { this.parentElement.classList.remove('is-loading'); return; } this.src='assets/brand/logo.png'">`
   ).join("");
-
-  const highlightsHTML = car.highlights && car.highlights.length > 0
-    ? `
-      <div class="modal-highlights-section">
-        <strong>Key Highlights & Upgrades:</strong>
-        <div class="highlights-grid">
-          ${car.highlights.map((h) => `<span class="highlight-chip">✓ ${h}</span>`).join("")}
-        </div>
-      </div>
-    `
+  const highlightsHTML = Array.isArray(car.highlights) && car.highlights.length > 0
+    ? `<div class="modal-highlights-section"><strong>Key Highlights & Upgrades:</strong><div class="highlights-grid">${car.highlights.map((h) => `<span class="highlight-chip">✓ ${escapeHTML(h)}</span>`).join("")}</div></div>`
     : "";
 
   content.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; padding-right: 1.8rem;">
       <div>
-        <h2 style="color: var(--accent); font-size: 1.35rem; margin-bottom: 0.3rem;">${car.title}</h2>
+        <h2 style="color: var(--accent); font-size: 1.35rem; margin-bottom: 0.3rem;">${escapeHTML(carTitle)}</h2>
         <h3 style="color: var(--gold); font-size: 1.5rem; margin-bottom: 0.8rem;">RM ${priceFormatted}</h3>
       </div>
-      <button type="button" onclick="copySpecificCarLink('${safeRawTitle}')" class="btn-share-car-link" title="Copy direct link to this car">
-        🔗 Share Car
-      </button>
+      <button type="button" class="btn-share-car-link" title="Copy direct link to this car">🔗 Share Car</button>
     </div>
-    
-    <div class="modal-main-img-wrapper">
-      <img id="mainModalImg" src="${galleryList[0]}" class="modal-main-img" alt="${car.title}" onerror="this.src='assets/brand/logo.png'">
-      ${galleryList.length > 1 ? `
-        <button type="button" class="modal-nav-arrow modal-nav-prev" onclick="shiftModalGallery(-1)" aria-label="Previous image">‹</button>
-        <button type="button" class="modal-nav-arrow modal-nav-next" onclick="shiftModalGallery(1)" aria-label="Next image">›</button>
-      ` : ''}
+    <div class="modal-main-img-wrapper is-loading">
+      <img id="mainModalImg" src="${escapeHTML(galleryList[0])}" class="modal-main-img" alt="${escapeHTML(carTitle)}" onload="this.parentElement.classList.remove('is-loading')" onerror="if (this.src.endsWith('/assets/brand/logo.png')) { this.parentElement.classList.remove('is-loading'); return; } this.src='assets/brand/logo.png'">
+      ${galleryList.length > 1 ? `<button type="button" class="modal-nav-arrow modal-nav-prev" onclick="shiftModalGallery(-1)" aria-label="Previous image">‹</button><button type="button" class="modal-nav-arrow modal-nav-next" onclick="shiftModalGallery(1)" aria-label="Next image">›</button>` : ""}
     </div>
-    
-    <div class="modal-thumbnails-wrapper">
-      ${thumbsHTML}
-    </div>
-
+    <div class="modal-thumbnails-wrapper">${thumbsHTML}</div>
     ${highlightsHTML}
-
-    <div class="modal-desc-box">
-      <strong>Showroom Notes:</strong><br>
-      ${car.description || "Puspakom inspected, 100% flood-free guaranteed, and test-drive ready."}
-    </div>
-    
+    <div class="modal-desc-box"><strong>Showroom Notes:</strong><br>${escapeHTML(car.description || "Puspakom inspected, 100% flood-free guaranteed, and test-drive ready.")}</div>
     <div class="modal-specs">
-      <div><strong>Manufacture Year:</strong> ${car.year || 'N/A'}</div>
-      <div><strong>Mileage:</strong> ${car.mileage || 'N/A'}</div>
-      <div><strong>Engine Spec:</strong> ${car.engine || 'Standard'}</div>
-      <div><strong>Transmission:</strong> ${car.transmission || 'Automatic'}</div>
-      <div><strong>Fuel Type:</strong> ${car.fuel || "Petrol"}</div>
+      <div><strong>Manufacture Year:</strong> ${escapeHTML(car.year || "N/A")}</div>
+      <div><strong>Mileage:</strong> ${escapeHTML(car.mileage || "N/A")}</div>
+      <div><strong>Engine Spec:</strong> ${escapeHTML(car.engine || "Standard")}</div>
+      <div><strong>Transmission:</strong> ${escapeHTML(car.transmission || "Automatic")}</div>
+      <div><strong>Fuel Type:</strong> ${escapeHTML(car.fuel || "Petrol")}</div>
       <div><strong>Status:</strong> <span style="font-weight: 800; color: #16a34a;">AVAILABLE</span></div>
     </div>
-
     <div class="modal-action-buttons">
-      <button type="button" onclick="closeCarModal(); openBookingModal('${safeVehicleTitle}');" class="btn-modal-book">
-        📅 Book Test Drive
-      </button>
-      <a href="https://wa.me/${carPhone}?text=${waText}" target="_blank" rel="noopener" class="btn-modal-wa">
-        💬 WhatsApp
-      </a>
-      <a href="mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}" class="btn-modal-email">
-        ✉️ Email Admin
-      </a>
-      <a href="#calculator" onclick="prefillCalculator(${car.price || 0})" class="btn-modal-calc">
-        📊 Loan Calc
-      </a>
+      <button type="button" class="btn-modal-book">📅 Book Test Drive</button>
+      <a href="https://wa.me/${escapeHTML(carPhone)}?text=${waText}" target="_blank" rel="noopener" class="btn-modal-wa">💬 WhatsApp</a>
+      <a href="${escapeHTML(`mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}`)}" class="btn-modal-email">✉️ Email Admin</a>
+      <a href="#calculator" onclick="prefillCalculator(${priceValue})" class="btn-modal-calc">📊 Loan Calc</a>
     </div>
   `;
-
+  content.querySelector(".btn-share-car-link").addEventListener("click", () => copySpecificCarLink(carTitle));
+  content.querySelector(".btn-modal-book").addEventListener("click", () => {
+    closeCarModal();
+    openBookingModal(`${carTitle} (RM ${priceFormatted})`);
+  });
   document.getElementById("detailModal").style.display = "flex";
 }
-
 function jumpModalGallery(index) {
   if (!activeModalCar) return;
-  const list = Array.isArray(activeModalCar.gallery) && activeModalCar.gallery.length > 0 ? activeModalCar.gallery : [activeModalCar.mainImage];
+  const list = (Array.isArray(activeModalCar.gallery) && activeModalCar.gallery.length > 0 ? activeModalCar.gallery : [activeModalCar.mainImage]).map(getSafeMediaURL);
   if (index < 0 || index >= list.length) return;
   activeGalleryIndex = index;
 
-  document.getElementById("mainModalImg").src = list[activeGalleryIndex];
+  const mainImage = document.getElementById("mainModalImg");
+  if (mainImage.getAttribute("src") !== list[activeGalleryIndex]) {
+    mainImage.parentElement.classList.add("is-loading");
+    mainImage.src = list[activeGalleryIndex];
+  }
   const allThumbs = document.querySelectorAll(".modal-thumb");
   allThumbs.forEach((t, i) => {
     t.classList.toggle("active-thumb", i === activeGalleryIndex);
@@ -656,7 +633,7 @@ function jumpModalGallery(index) {
 
 function shiftModalGallery(step) {
   if (!activeModalCar) return;
-  const list = Array.isArray(activeModalCar.gallery) && activeModalCar.gallery.length > 0 ? activeModalCar.gallery : [activeModalCar.mainImage];
+  const list = (Array.isArray(activeModalCar.gallery) && activeModalCar.gallery.length > 0 ? activeModalCar.gallery : [activeModalCar.mainImage]).map(getSafeMediaURL);
   let nextIndex = activeGalleryIndex + step;
   if (nextIndex < 0) nextIndex = list.length - 1;
   if (nextIndex >= list.length) nextIndex = 0;
@@ -665,6 +642,7 @@ function shiftModalGallery(step) {
 
 function closeCarModal() {
   document.getElementById("detailModal").style.display = "none";
+  document.title = defaultDocumentTitle;
 }
 
 // ==========================================
@@ -696,8 +674,8 @@ function populateBookingVehicleDropdown(filterQuery = "", preselectValue = "") {
   if (filteredCars.length > 0) {
     html += `<optgroup label="🚗 Available Showroom Cars (${filteredCars.length})">`;
     filteredCars.forEach(c => {
-      const label = `${c.title} (RM ${Number(c.price || 0).toLocaleString()})`;
-      html += `<option value="${label}">${label}</option>`;
+      const label = `${c.title || "Vehicle"} (RM ${Number(c.price || 0).toLocaleString()})`;
+      html += `<option value="${escapeHTML(label)}">${escapeHTML(label)}</option>`;
     });
     html += `</optgroup>`;
   }
@@ -705,8 +683,8 @@ function populateBookingVehicleDropdown(filterQuery = "", preselectValue = "") {
   if (filteredPlates.length > 0) {
     html += `<optgroup label="🔢 Available VIP Number Plates (${filteredPlates.length})">`;
     filteredPlates.forEach(p => {
-      const label = `VIP Plate: ${p.plate} (RM ${Number(p.price || 0).toLocaleString()})`;
-      html += `<option value="${label}">${label}</option>`;
+      const label = `VIP Plate: ${p.plate || ""} (RM ${Number(p.price || 0).toLocaleString()})`;
+      html += `<option value="${escapeHTML(label)}">${escapeHTML(label)}</option>`;
     });
     html += `</optgroup>`;
   }

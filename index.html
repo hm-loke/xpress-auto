@@ -217,6 +217,16 @@
       </div>
 
       <div class="filter-item">
+        <label for="sortByFilter">Sort By</label>
+        <select id="sortByFilter" onchange="handleFilterChange()">
+          <option value="featured">Featured Order (Default)</option>
+          <option value="price-asc">Price: Low to High</option>
+          <option value="price-desc">Price: High to Low</option>
+          <option value="year-desc">Year: Newest First</option>
+        </select>
+      </div>
+
+      <div class="filter-item">
         <label for="budgetFilter">Max Budget: <strong>RM <span id="budgetValue">180,000</span></strong></label>
         <input type="range" id="budgetFilter" min="10000" max="180000" step="5000" value="180000" oninput="handleFilterChange()">
       </div>

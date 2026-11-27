@@ -1294,6 +1294,40 @@
       }
     }
 
+    function escapeAdminHTML(value) {
+      return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+    }
+
+    function getSafeAdminImageURL(value) {
+      const url = String(value || "").trim();
+      if (!url) return "assets/brand/logo.png";
+      try {
+        const parsed = new URL(url, window.location.href);
+        if (parsed.protocol === "http:" || parsed.protocol === "https:") return url;
+      } catch (error) {
+        return "assets/brand/logo.png";
+      }
+      return "assets/brand/logo.png";
+    }
+
+    function bindAdminRowActions(row, collectionName, item, list, label, editHandler, toggleHandler) {
+      row.querySelectorAll("[data-admin-action]").forEach((button) => {
+        button.addEventListener("click", () => {
+          switch (button.dataset.adminAction) {
+            case "edit-price": editCarPrice(item.docId, parseInt(item.price || 0, 10) || 0, item.title || "Vehicle"); break;
+            case "move-up": moveItemOrder(collectionName, list, item.docId, -1); break;
+            case "move-down": moveItemOrder(collectionName, list, item.docId, 1); break;
+            case "move-top": moveItemToExtreme(collectionName, list, item.docId, "top"); break;
+            case "move-bottom": moveItemToExtreme(collectionName, list, item.docId, "bottom"); break;
+            case "edit": editHandler(item.docId); break;
+            case "toggle": toggleHandler(item.docId, item.status); break;
+            case "delete": deleteDocConfirmed(collectionName, item.docId, label); break;
+          }
+        });
+      });
+    }
     function createSlug(prefix, text) {
       return prefix + "_" + (text || "item").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     }
@@ -1430,7 +1464,6 @@
       const availableList = allCloudCars.filter(c => !c.status || c.status.toLowerCase() !== "sold");
       const soldList = allCloudCars.filter(c => c.status && c.status.toLowerCase() === "sold");
       const totalAvailableValue = availableList.reduce((acc, c) => acc + (Number(c.price) || 0), 0);
-
       document.getElementById("kpiAvailable").innerText = `${availableList.length} Units`;
       document.getElementById("kpiSold").innerText = `${soldList.length} Units`;
       document.getElementById("kpiValue").innerText = `RM ${totalAvailableValue.toLocaleString()}`;
@@ -1442,50 +1475,41 @@
 
       carList.forEach((car) => {
         const isSold = car.status && car.status.toLowerCase() === "sold";
-        const safeTitle = (car.title || "Vehicle").replace(/'/g, "\\'");
         const trueIndex = allCloudCars.findIndex(c => c.docId === car.docId);
         const isFirst = trueIndex === 0;
         const isLast = trueIndex === allCloudCars.length - 1;
         const photoCount = Array.isArray(car.gallery) ? car.gallery.length : 1;
-
+        const price = parseInt(car.price || 0, 10) || 0;
         const row = document.createElement("div");
         row.className = `car-row ${isSold ? "is-sold-row" : ""}`;
         row.innerHTML = `
           <div class="car-left-details">
-            <img src="${car.mainImage || 'assets/brand/logo.png'}" alt="${car.title}" class="car-thumbnail" onerror="this.src='assets/brand/logo.png'">
+            <img src="${escapeAdminHTML(getSafeAdminImageURL(car.mainImage))}" alt="${escapeAdminHTML(car.title || "Vehicle")}" class="car-thumbnail" onerror="this.src='assets/brand/logo.png'">
             <div class="car-meta-details">
-              <h3>${car.title}</h3>
+              <h3>${escapeAdminHTML(car.title || "Vehicle")}</h3>
               <div class="car-meta-price-row">
-                <span class="car-meta-price">RM ${parseInt(car.price || 0).toLocaleString()}</span>
-                <button type="button" class="btn-edit-inline" onclick="editCarPrice('${car.docId}', ${car.price || 0}, '${safeTitle}')">
-                  💰 Quick Price
-                </button>
+                <span class="car-meta-price">RM ${price.toLocaleString()}</span>
+                <button type="button" class="btn-edit-inline" data-admin-action="edit-price">💰 Quick Price</button>
               </div>
-              <div class="car-meta-sub">📅 ${car.year} • 🛣️ ${car.mileage} • 📷 ${photoCount} Photos • 📞 ${car.salesPhone || showroomSettings.salesPhone1}</div>
+              <div class="car-meta-sub">📅 ${escapeAdminHTML(car.year || "N/A")} • 🛣️ ${escapeAdminHTML(car.mileage || "N/A")} • 📷 ${photoCount} Photos • 📞 ${escapeAdminHTML(car.salesPhone || showroomSettings.salesPhone1 || "")}</div>
             </div>
           </div>
-
           <div class="car-right-actions">
             <div class="order-btn-group">
-              <button type="button" class="btn-order-action" ${isFirst ? "disabled" : ""} onclick="moveItemOrder('cars', allCloudCars, '${car.docId}', -1)" title="Move Up">▲</button>
-              <button type="button" class="btn-order-action" ${isLast ? "disabled" : ""} onclick="moveItemOrder('cars', allCloudCars, '${car.docId}', 1)" title="Move Down">▼</button>
-              <button type="button" class="btn-order-action" ${isFirst ? "disabled" : ""} onclick="moveItemToExtreme('cars', allCloudCars, '${car.docId}', 'top')" title="Move to Top">🔝 Top</button>
-              <button type="button" class="btn-order-action" ${isLast ? "disabled" : ""} onclick="moveItemToExtreme('cars', allCloudCars, '${car.docId}', 'bottom')" title="Move to Bottom">🔻 Bottom</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-up" ${isFirst ? "disabled" : ""} title="Move Up">▲</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-down" ${isLast ? "disabled" : ""} title="Move Down">▼</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-top" ${isFirst ? "disabled" : ""} title="Move to Top">🔝 Top</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-bottom" ${isLast ? "disabled" : ""} title="Move to Bottom">🔻 Bottom</button>
             </div>
-
-            <button type="button" class="btn-edit-full" onclick="openEditCarModal('${car.docId}')">✏️ Edit</button>
-
-            <button type="button" class="btn-toggle-status ${isSold ? 'state-sold' : 'state-available'}" onclick="toggleCarStatus('${car.docId}', '${car.status}')">
-              ${isSold ? '🔴 SOLD (Relist)' : '🟢 AVAILABLE'}
-            </button>
-
-            <button type="button" class="btn-delete-item" onclick="deleteDocConfirmed('cars', '${car.docId}', '${safeTitle}')" title="Delete Listing">🗑️</button>
+            <button type="button" class="btn-edit-full" data-admin-action="edit">✏️ Edit</button>
+            <button type="button" class="btn-toggle-status ${isSold ? "state-sold" : "state-available"}" data-admin-action="toggle">${isSold ? "🔴 SOLD (Relist)" : "🟢 AVAILABLE"}</button>
+            <button type="button" class="btn-delete-item" data-admin-action="delete" title="Delete Listing">🗑️</button>
           </div>
         `;
+        bindAdminRowActions(row, "cars", car, allCloudCars, car.title || "Vehicle", openEditCarModal, toggleCarStatus);
         container.appendChild(row);
       });
     }
-
     function filterAdminList() {
       const q = document.getElementById("adminSearchInput").value.toLowerCase().trim();
       const filtered = allCloudCars.filter(c =>
@@ -1742,55 +1766,46 @@
       const container = document.getElementById("adminPlateList");
       document.getElementById("totalPlatesCount").innerText = plateList.length;
       container.innerHTML = "";
-
       if (plateList.length === 0) {
         container.innerHTML = `<div style="text-align: center; padding: 2rem; color: #64748b;">No VIP plates found. Click "⚡ Sync plates.js" or "➕ Add New Plate".</div>`;
         return;
       }
-
-      plateList.forEach((p) => {
-        const isSold = p.status && p.status.toLowerCase() === "sold";
-        const safePlate = (p.plate || "Plate").replace(/'/g, "\\'");
-        const trueIndex = allCloudPlates.findIndex(item => item.docId === p.docId);
+      plateList.forEach((plate) => {
+        const isSold = plate.status && plate.status.toLowerCase() === "sold";
+        const trueIndex = allCloudPlates.findIndex(item => item.docId === plate.docId);
         const isFirst = trueIndex === 0;
         const isLast = trueIndex === allCloudPlates.length - 1;
-
+        const price = parseInt(plate.price || 0, 10) || 0;
         const row = document.createElement("div");
         row.className = `car-row ${isSold ? "is-sold-row" : ""}`;
         row.innerHTML = `
           <div class="car-left-details">
-            <div class="plate-mini-badge">${p.plate}</div>
+            <div class="plate-mini-badge">${escapeAdminHTML(plate.plate || "")}</div>
             <div class="car-meta-details">
-              <h3>${p.plate} • ${p.type || "VIP Number Plate"}</h3>
+              <h3>${escapeAdminHTML(plate.plate || "Plate")} • ${escapeAdminHTML(plate.type || "VIP Number Plate")}</h3>
               <div class="car-meta-price-row">
-                <span class="car-meta-price">RM ${parseInt(p.price || 0).toLocaleString()}</span>
-                ${p.badge ? `<span style="background:#fef3c7;color:#92400e;font-size:0.72rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:6px;">${p.badge}</span>` : ""}
+                <span class="car-meta-price">RM ${price.toLocaleString()}</span>
+                ${plate.badge ? `<span style="background:#fef3c7;color:#92400e;font-size:0.72rem;font-weight:700;padding:0.15rem 0.5rem;border-radius:6px;">${escapeAdminHTML(plate.badge)}</span>` : ""}
               </div>
-              <div class="car-meta-sub">📦 ${p.package || "Plate Number Only"}</div>
+              <div class="car-meta-sub">📦 ${escapeAdminHTML(plate.package || "Plate Number Only")}</div>
             </div>
           </div>
-
           <div class="car-right-actions">
             <div class="order-btn-group">
-              <button type="button" class="btn-order-action" ${isFirst ? "disabled" : ""} onclick="moveItemOrder('plates', allCloudPlates, '${p.docId}', -1)" title="Move Up">▲</button>
-              <button type="button" class="btn-order-action" ${isLast ? "disabled" : ""} onclick="moveItemOrder('plates', allCloudPlates, '${p.docId}', 1)" title="Move Down">▼</button>
-              <button type="button" class="btn-order-action" ${isFirst ? "disabled" : ""} onclick="moveItemToExtreme('plates', allCloudPlates, '${p.docId}', 'top')" title="Move to Top">🔝 Top</button>
-              <button type="button" class="btn-order-action" ${isLast ? "disabled" : ""} onclick="moveItemToExtreme('plates', allCloudPlates, '${p.docId}', 'bottom')" title="Move to Bottom">🔻 Bottom</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-up" ${isFirst ? "disabled" : ""} title="Move Up">▲</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-down" ${isLast ? "disabled" : ""} title="Move Down">▼</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-top" ${isFirst ? "disabled" : ""} title="Move to Top">🔝 Top</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-bottom" ${isLast ? "disabled" : ""} title="Move to Bottom">🔻 Bottom</button>
             </div>
-
-            <button type="button" class="btn-edit-full" onclick="openPlateModal('${p.docId}')">✏️ Edit</button>
-
-            <button type="button" class="btn-toggle-status ${isSold ? 'state-sold' : 'state-available'}" onclick="togglePlateStatus('${p.docId}', '${p.status}')">
-              ${isSold ? '🔴 SOLD' : '🟢 AVAILABLE'}
-            </button>
-
-            <button type="button" class="btn-delete-item" onclick="deleteDocConfirmed('plates', '${p.docId}', '${safePlate}')" title="Delete Plate">🗑️</button>
+            <button type="button" class="btn-edit-full" data-admin-action="edit">✏️ Edit</button>
+            <button type="button" class="btn-toggle-status ${isSold ? "state-sold" : "state-available"}" data-admin-action="toggle">${isSold ? "🔴 SOLD" : "🟢 AVAILABLE"}</button>
+            <button type="button" class="btn-delete-item" data-admin-action="delete" title="Delete Plate">🗑️</button>
           </div>
         `;
+        bindAdminRowActions(row, "plates", plate, allCloudPlates, plate.plate || "Plate", openPlateModal, togglePlateStatus);
         container.appendChild(row);
       });
     }
-
     function filterPlatesList() {
       const q = document.getElementById("plateSearchInput").value.toLowerCase().trim();
       const filtered = allCloudPlates.filter(p =>
@@ -1872,54 +1887,42 @@
       const container = document.getElementById("adminCareerList");
       document.getElementById("totalCareersCount").innerText = careerList.length;
       container.innerHTML = "";
-
       if (careerList.length === 0) {
         container.innerHTML = `<div style="text-align: center; padding: 2rem; color: #64748b;">No job listings found. Click "⚡ Sync careers.js" or "➕ Add New Job".</div>`;
         return;
       }
-
       careerList.forEach((job) => {
         const isClosed = job.status && job.status.toLowerCase() === "closed";
-        const safeTitle = (job.title || "Job").replace(/'/g, "\\'");
         const trueIndex = allCloudCareers.findIndex(item => item.docId === job.docId);
         const isFirst = trueIndex === 0;
         const isLast = trueIndex === allCloudCareers.length - 1;
-
         const row = document.createElement("div");
         row.className = `car-row ${isClosed ? "is-sold-row" : ""}`;
         row.innerHTML = `
           <div class="car-left-details">
             <div class="job-mini-badge">💼</div>
             <div class="car-meta-details">
-              <h3>${job.title}</h3>
-              <div class="car-meta-price-row">
-                <span class="car-meta-price" style="color: #15803d;">💰 ${job.salary}</span>
-              </div>
-              <div class="car-meta-sub">🕒 ${job.type || "Full-Time"} • ${isClosed ? "Hidden from website" : "Visible in Careers popup"}</div>
+              <h3>${escapeAdminHTML(job.title || "Job")}</h3>
+              <div class="car-meta-price-row"><span class="car-meta-price" style="color: #15803d;">💰 ${escapeAdminHTML(job.salary || "")}</span></div>
+              <div class="car-meta-sub">🕒 ${escapeAdminHTML(job.type || "Full-Time")} • ${isClosed ? "Hidden from website" : "Visible in Careers popup"}</div>
             </div>
           </div>
-
           <div class="car-right-actions">
             <div class="order-btn-group">
-              <button type="button" class="btn-order-action" ${isFirst ? "disabled" : ""} onclick="moveItemOrder('careers', allCloudCareers, '${job.docId}', -1)" title="Move Up">▲</button>
-              <button type="button" class="btn-order-action" ${isLast ? "disabled" : ""} onclick="moveItemOrder('careers', allCloudCareers, '${job.docId}', 1)" title="Move Down">▼</button>
-              <button type="button" class="btn-order-action" ${isFirst ? "disabled" : ""} onclick="moveItemToExtreme('careers', allCloudCareers, '${job.docId}', 'top')" title="Move to Top">🔝 Top</button>
-              <button type="button" class="btn-order-action" ${isLast ? "disabled" : ""} onclick="moveItemToExtreme('careers', allCloudCareers, '${job.docId}', 'bottom')" title="Move to Bottom">🔻 Bottom</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-up" ${isFirst ? "disabled" : ""} title="Move Up">▲</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-down" ${isLast ? "disabled" : ""} title="Move Down">▼</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-top" ${isFirst ? "disabled" : ""} title="Move to Top">🔝 Top</button>
+              <button type="button" class="btn-order-action" data-admin-action="move-bottom" ${isLast ? "disabled" : ""} title="Move to Bottom">🔻 Bottom</button>
             </div>
-
-            <button type="button" class="btn-edit-full" onclick="openCareerAdminModal('${job.docId}')">✏️ Edit Job & Salary</button>
-
-            <button type="button" class="btn-toggle-status ${isClosed ? 'state-sold' : 'state-available'}" onclick="toggleCareerStatus('${job.docId}', '${job.status}')">
-              ${isClosed ? '🔴 CLOSED' : '🟢 HIRING'}
-            </button>
-
-            <button type="button" class="btn-delete-item" onclick="deleteDocConfirmed('careers', '${job.docId}', '${safeTitle}')" title="Delete Job">🗑️</button>
+            <button type="button" class="btn-edit-full" data-admin-action="edit">✏️ Edit Job & Salary</button>
+            <button type="button" class="btn-toggle-status ${isClosed ? "state-sold" : "state-available"}" data-admin-action="toggle">${isClosed ? "🔴 CLOSED" : "🟢 HIRING"}</button>
+            <button type="button" class="btn-delete-item" data-admin-action="delete" title="Delete Job">🗑️</button>
           </div>
         `;
+        bindAdminRowActions(row, "careers", job, allCloudCareers, job.title || "Job", openCareerAdminModal, toggleCareerStatus);
         container.appendChild(row);
       });
     }
-
     function openCareerAdminModal(docId = null) {
       editingCareerDocId = docId;
       if (docId) {

@@ -53,6 +53,11 @@ const careersData = [
 ];
 
 let liveCareersList = [...careersData];
+function escapeCareerHTML(value) {
+  return String(value == null ? "" : value).replace(/[&<>"']/g, (char) => ({
+    "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+  })[char]);
+}
 
 document.addEventListener("DOMContentLoaded", () => {
   setTimeout(() => {
@@ -79,7 +84,7 @@ function openCareerModal() {
   const content = document.getElementById("careerModalContent");
   if (!modal || !content) return;
 
-  const salesPhone = (typeof CONFIG !== "undefined" && CONFIG.salesPhone1) ? CONFIG.salesPhone1 : "60163360198";
+  const salesPhone = String((typeof CONFIG !== "undefined" && CONFIG.salesPhone1) ? CONFIG.salesPhone1 : "60163360198").replace(/\D/g, "");
   const salesEmail = (typeof CONFIG !== "undefined" && CONFIG.salesEmail) ? CONFIG.salesEmail : "xpressusedcar600198@gmail.com";
   const activeJobs = liveCareersList.filter(j => !j.status || j.status.toLowerCase() !== "closed");
 
@@ -95,36 +100,36 @@ function openCareerModal() {
 
         return `
           <div class="job-listing-card">
-            <span class="badge-career">💼 ${job.type || "Full-Time"}</span>
-            <h3 style="color: var(--accent); font-size: 1.15rem; margin-top: 0.2rem;">${job.title}</h3>
-            <div class="career-salary-box">💰 ${job.salary}</div>
+            <span class="badge-career">💼 ${escapeCareerHTML(job.type || "Full-Time")}</span>
+            <h3 style="color: var(--accent); font-size: 1.15rem; margin-top: 0.2rem;">${escapeCareerHTML(job.title)}</h3>
+            <div class="career-salary-box">💰 ${escapeCareerHTML(job.salary || "")}</div>
 
             <div class="career-section">
               <h4>✨ Keistimewaan & Faedah:</h4>
               <ul>
-                ${(job.benefits || []).map(b => `<li>${b}</li>`).join("")}
+                ${(job.benefits || []).map(b => `<li>${escapeCareerHTML(b)}</li>`).join("")}
               </ul>
             </div>
 
             <div class="career-section">
               <h4>📋 Skop Kerja:</h4>
               <ul>
-                ${(job.responsibilities || []).map(r => `<li>${r}</li>`).join("")}
+                ${(job.responsibilities || []).map(r => `<li>${escapeCareerHTML(r)}</li>`).join("")}
               </ul>
             </div>
 
             <div class="career-section">
               <h4>🎯 Syarat Kelayakan:</h4>
               <ul>
-                ${(job.requirements || []).map(req => `<li>${req}</li>`).join("")}
+                ${(job.requirements || []).map(req => `<li>${escapeCareerHTML(req)}</li>`).join("")}
               </ul>
             </div>
 
             <div style="display: grid; grid-template-columns: 1fr 1fr; gap: 0.6rem; margin-top: 0.9rem;">
-              <a href="${waLink}" target="_blank" rel="noopener" class="btn-career-apply" style="margin-top: 0;">
+              <a href="${escapeCareerHTML(waLink)}" target="_blank" rel="noopener" class="btn-career-apply" style="margin-top: 0;">
                 💬 Mohon via WhatsApp
               </a>
-              <a href="${mailLink}" class="btn-career-apply" style="margin-top: 0; background: var(--accent);">
+              <a href="${escapeCareerHTML(mailLink)}" class="btn-career-apply" style="margin-top: 0; background: var(--accent);">
                 ✉️ Mohon via Email
               </a>
             </div>
