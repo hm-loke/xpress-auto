@@ -119,7 +119,7 @@
       </div>
 
       <div class="hero-stats">
-        <div class="stat"><span class="stat-num" id="heroCarCount">30+</span><span>Cars In Stock</span></div>
+        <div class="stat"><span class="stat-num" id="heroCarCount">0</span><span>Cars In Stock</span></div>
         <div class="stat"><span class="stat-num" id="heroYearsCount">4+</span><span>Years Sdn Bhd</span></div>
         <div class="stat"><span class="stat-num">100%</span><span>Flood-Free Guaranteed</span></div>
       </div>
@@ -229,6 +229,11 @@
       <div class="filter-item">
         <label for="budgetFilter">Max Budget: <strong>RM <span id="budgetValue">180,000</span></strong></label>
         <input type="range" id="budgetFilter" min="10000" max="180000" step="5000" value="180000" oninput="handleFilterChange()">
+      </div>
+
+      <div class="filter-actions">
+        <p id="activeFilterStatus" class="active-filter-status" role="status" aria-live="polite" aria-atomic="true">No active filters</p>
+        <button type="button" id="resetCarFiltersButton" class="btn-reset-filters" onclick="resetAllFilters()" disabled>Reset Filters</button>
       </div>
     </div>
   </section>

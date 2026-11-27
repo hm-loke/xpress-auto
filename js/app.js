@@ -66,7 +66,7 @@ function updateDynamicYearsInBusiness() {
 }
 
 function getAvailableCarsOnly() {
-  return allCars.filter((car) => !car.status || car.status.toLowerCase() !== "sold");
+  return allCars.filter((car) => String(car.status || "").trim().toLowerCase() !== "sold");
 }
 
 function createSlugFromTitle(title) {
@@ -514,6 +514,23 @@ function handleFilterChange() {
 
   const budgetDisplay = document.getElementById("budgetValue");
   if (budgetDisplay) budgetDisplay.innerText = maxPrice.toLocaleString();
+
+  const activeFilterCount = [
+    searchVal !== "",
+    brandVal !== "All",
+    bodyVal !== "All",
+    sortVal !== "featured",
+    maxPrice !== 180000
+  ].filter(Boolean).length;
+  const activeFilterStatus = document.getElementById("activeFilterStatus");
+  if (activeFilterStatus) {
+    activeFilterStatus.innerText = activeFilterCount === 0
+      ? "No active filters"
+      : `${activeFilterCount} active ${activeFilterCount === 1 ? "filter" : "filters"}`;
+    activeFilterStatus.classList.toggle("has-active-filters", activeFilterCount > 0);
+  }
+  const resetFiltersButton = document.getElementById("resetCarFiltersButton");
+  if (resetFiltersButton) resetFiltersButton.disabled = activeFilterCount === 0;
 
   // Always exclude sold vehicles from customer-facing results
   currentFilteredCars = getAvailableCarsOnly().filter((car) => {
