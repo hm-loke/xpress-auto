@@ -75,6 +75,7 @@ function createSlugFromTitle(title) {
 
 function initializeData() {
   updateDynamicYearsInBusiness();
+  restoreFiltersFromURL();
 
   if (typeof numberPlatesData !== "undefined" && Array.isArray(numberPlatesData)) {
     allPlates = [...numberPlatesData];
@@ -118,6 +119,7 @@ function initializeData() {
           allCars.forEach((car, i) => { car.id = i + 1; });
 
           populateBrandDropdown();
+          restoreFiltersFromURL();
           updateCarCounters();
           handleFilterChange();
           checkDeepLinkCar();
@@ -198,9 +200,9 @@ function loadFallbackCars() {
     }));
   }
   populateBrandDropdown();
+  restoreFiltersFromURL();
   updateCarCounters();
-  currentFilteredCars = getAvailableCarsOnly();
-  renderInventoryPage(1);
+  handleFilterChange();
   checkDeepLinkCar();
 }
 
@@ -231,6 +233,59 @@ function populateBrandDropdown() {
   if (brands.includes(previousVal)) {
     brandSelect.value = previousVal;
   }
+}
+
+function restoreFiltersFromURL() {
+  const params = new URLSearchParams(window.location.search);
+  const searchInput = document.getElementById("searchInput");
+  const brandInput = document.getElementById("brandFilter");
+  const bodyInput = document.getElementById("bodyFilter");
+  const sortInput = document.getElementById("sortByFilter");
+  const budgetInput = document.getElementById("budgetFilter");
+
+  if (searchInput) searchInput.value = params.get("search") || "";
+
+  const setSelectValue = (select, value, fallback) => {
+    if (!select) return;
+    select.value = Array.from(select.options).some((option) => option.value === value) ? value : fallback;
+  };
+  setSelectValue(brandInput, params.get("brand") || "All", "All");
+  setSelectValue(bodyInput, params.get("bodyType") || "All", "All");
+  setSelectValue(sortInput, params.get("sort") || "featured", "featured");
+
+  if (budgetInput) {
+    budgetInput.value = budgetInput.max || "180000";
+    if (params.has("budget")) {
+      const budget = Number(params.get("budget"));
+      const min = Number(budgetInput.min);
+      const max = Number(budgetInput.max);
+      const step = Number(budgetInput.step) || 1;
+      if (Number.isFinite(budget) && budget >= min && budget <= max && (budget - min) % step === 0) {
+        budgetInput.value = String(budget);
+      }
+    }
+  }
+}
+
+function syncFiltersToURL(search, brand, bodyType, sort, budget) {
+  const url = new URL(window.location.href);
+  const filters = [
+    ["search", search, ""],
+    ["brand", brand, "All"],
+    ["bodyType", bodyType, "All"],
+    ["sort", sort, "featured"],
+    ["budget", String(budget), "180000"]
+  ];
+
+  filters.forEach(([key, value, defaultValue]) => {
+    if (value === defaultValue) {
+      url.searchParams.delete(key);
+    } else {
+      url.searchParams.set(key, value);
+    }
+  });
+
+  window.history.replaceState(window.history.state, "", `${url.pathname}${url.search}${url.hash}`);
 }
 
 function updateCarCounters() {
@@ -284,11 +339,41 @@ function copyShowroomLink() {
   });
 }
 
+function getSpecificCarLink(carTitle) {
+  const url = new URL(window.location.href);
+  url.search = "";
+  url.hash = "";
+  url.searchParams.set("car", createSlugFromTitle(carTitle));
+  return url.href;
+}
+
 function copySpecificCarLink(carTitle) {
-  const slug = createSlugFromTitle(carTitle);
-  const deepUrl = `${window.location.origin}${window.location.pathname}?car=${encodeURIComponent(slug)}`;
+  const deepUrl = getSpecificCarLink(carTitle);
   navigator.clipboard.writeText(deepUrl).then(() => {
     showToastMessage(`Direct link copied for ${carTitle}!`);
+  });
+}
+
+function copyCarPitch(car) {
+  const carTitle = String(car.title || "Vehicle");
+  const price = (Number(car.price) || 0).toLocaleString();
+  const pitch = [
+    carTitle,
+    `Price: RM ${price}`,
+    `Year: ${car.year || "N/A"}`,
+    `Mileage: ${car.mileage || "N/A"}`,
+    getSpecificCarLink(carTitle)
+  ].join(String.fromCharCode(10));
+
+  if (!navigator.clipboard || !navigator.clipboard.writeText) {
+    showToastMessage("Clipboard access is unavailable in this browser.");
+    return;
+  }
+  navigator.clipboard.writeText(pitch).then(() => {
+    showToastMessage("Car pitch copied to clipboard!");
+  }).catch((error) => {
+    console.error("Could not copy the car pitch to the clipboard:", error);
+    showToastMessage("Could not copy the car pitch. Please try again.");
   });
 }
 
@@ -318,11 +403,6 @@ function switchViewCategory(category) {
     if (carsView) carsView.classList.add("hidden");
     if (platesView) platesView.classList.remove("hidden");
     renderPlatesGrid();
-  }
-
-  const inventorySec = document.getElementById("inventory");
-  if (inventorySec) {
-    inventorySec.scrollIntoView({ behavior: "smooth" });
   }
 }
 
@@ -373,7 +453,14 @@ function renderInventoryPage(page = 1) {
     const carPhone = String(car.salesPhone || CONFIG.salesPhone1).replace(/\D/g, "");
     const carTitle = String(car.title || "Vehicle");
     const carId = Number(car.id);
-    const priceFormatted = Number(car.price || 0).toLocaleString();
+    const carPrice = Number(car.price) || 0;
+    const priceFormatted = carPrice.toLocaleString();
+    const monthlyInstallment = calculateMonthlyInstallment(
+      carPrice,
+      carPrice * DEFAULT_DOWN_PAYMENT_RATE,
+      DEFAULT_INTEREST_RATE,
+      DEFAULT_LOAN_TERM_YEARS
+    );
     const imageURL = escapeHTML(getSafeMediaURL(car.mainImage));
     const videoURL = escapeHTML(safeVideoURL);
     const waText = encodeURIComponent(`Hi Xpress Auto Sdn Bhd Sales Team, I saw the ${carTitle} (RM ${priceFormatted}) on your website. Is it available for a viewing/test drive?`);
@@ -392,6 +479,7 @@ function renderInventoryPage(page = 1) {
       <div class="car-card-body">
         <div class="car-card-title">${escapeHTML(carTitle)}</div>
         <div class="car-card-price">RM ${priceFormatted}</div>
+        ${monthlyInstallment === null ? "" : `<div class="car-card-installment">Est. RM ${monthlyInstallment.toLocaleString()}/mo (${DEFAULT_LOAN_TERM_YEARS} yrs, ${DEFAULT_DOWN_PAYMENT_RATE * 100}% down)</div>`}
         <div class="car-card-meta"><span>📅 ${escapeHTML(car.year || "N/A")}</span><span>🛣️ ${escapeHTML(car.mileage || "N/A")}</span><span>⚙️ ${escapeHTML(car.engine || "Standard")}</span></div>
         <div class="card-btns">
           <button class="btn-card-details" onclick="openCarModal(${carId})">Full Specs</button>
@@ -491,14 +579,18 @@ function renderPaginationControls(totalItems) {
     }
   };
   container.appendChild(nextBtn);
-
-  const activeBtn = container.querySelector(".page-btn.active");
-  if (activeBtn) activeBtn.scrollIntoView({ behavior: "smooth", inline: "center", block: "nearest" });
 }
 
 // ==========================================
 // 7. MULTI-VARIABLE SEARCH & FILTER ENGINE
 // ==========================================
+function setBudgetPreset(maxBudget) {
+  const budgetInput = document.getElementById("budgetFilter");
+  if (!budgetInput) return;
+  budgetInput.value = String(maxBudget);
+  handleFilterChange();
+}
+
 function handleFilterChange() {
   const searchInput = document.getElementById("searchInput");
   const brandInput = document.getElementById("brandFilter");
@@ -514,6 +606,13 @@ function handleFilterChange() {
 
   const budgetDisplay = document.getElementById("budgetValue");
   if (budgetDisplay) budgetDisplay.innerText = maxPrice.toLocaleString();
+  document.querySelectorAll(".budget-preset").forEach((button) => {
+    const isAllBudgets = button.dataset.budgetPreset === "all";
+    const isActive = Number(button.dataset.budget) === maxPrice && (maxPrice !== 180000 || isAllBudgets);
+    button.classList.toggle("active", isActive);
+    button.setAttribute("aria-pressed", String(isActive));
+  });
+  syncFiltersToURL(searchInput ? searchInput.value.trim() : "", brandVal, bodyVal, sortVal, maxPrice);
 
   const activeFilterCount = [
     searchVal !== "",
@@ -569,6 +668,54 @@ function resetAllFilters() {
 // ==========================================
 // 8. LIGHTBOX DETAIL MODAL (WITH EMAIL & SHARE)
 // ==========================================
+function getSimilarAvailableCars(car) {
+  const currentPrice = Number(car.price) || 0;
+  const currentBodyType = String(car.bodyType || "").trim().toLowerCase();
+  const currentBrand = String(car.brand || "").trim().toLowerCase();
+
+  return getAvailableCarsOnly()
+    .filter((candidate) => candidate.id !== car.id)
+    .map((candidate) => {
+      const sameBodyType = currentBodyType && String(candidate.bodyType || "").trim().toLowerCase() === currentBodyType;
+      const sameBrand = currentBrand && String(candidate.brand || "").trim().toLowerCase() === currentBrand;
+      return {
+        car: candidate,
+        matchCount: Number(Boolean(sameBodyType)) + Number(Boolean(sameBrand)),
+        priceDifference: Math.abs((Number(candidate.price) || 0) - currentPrice)
+      };
+    })
+    .sort((a, b) => b.matchCount - a.matchCount || a.priceDifference - b.priceDifference)
+    .slice(0, 3)
+    .map((item) => item.car);
+}
+
+function renderSimilarCars(car) {
+  const similarCars = getSimilarAvailableCars(car);
+  if (similarCars.length === 0) return "";
+
+  return `
+    <section class="similar-cars-section" aria-label="Similar available cars">
+      <h3>Similar Available Cars</h3>
+      <div class="similar-cars-grid">
+        ${similarCars.map((similarCar) => {
+          const similarCarId = Number(similarCar.id);
+          const similarCarTitle = String(similarCar.title || "Vehicle");
+          const similarCarPrice = (Number(similarCar.price) || 0).toLocaleString();
+          const similarCarImage = escapeHTML(getSafeMediaURL(similarCar.mainImage));
+          return `<button type="button" class="similar-car-card" onclick="openCarModal(${similarCarId})" aria-label="${escapeHTML(`View ${similarCarTitle}`)}">
+            <img src="${similarCarImage}" alt="" class="similar-car-card-image" loading="lazy" onerror="if (this.src.endsWith('/assets/brand/logo.png')) { this.onerror=null; return; } this.src='assets/brand/logo.png'">
+            <span class="similar-car-card-details">
+              <span class="similar-car-card-title">${escapeHTML(similarCarTitle)}</span>
+              <span class="similar-car-card-meta">${escapeHTML(similarCar.year || "N/A")} · ${escapeHTML(similarCar.bodyType || "Vehicle")}</span>
+              <span class="similar-car-card-price">RM ${similarCarPrice}</span>
+            </span>
+          </button>`;
+        }).join("")}
+      </div>
+    </section>
+  `;
+}
+
 function openCarModal(id) {
   const car = getAvailableCarsOnly().find((c) => c.id === id);
   if (!car) return;
@@ -592,6 +739,7 @@ function openCarModal(id) {
   const highlightsHTML = Array.isArray(car.highlights) && car.highlights.length > 0
     ? `<div class="modal-highlights-section"><strong>Key Highlights & Upgrades:</strong><div class="highlights-grid">${car.highlights.map((h) => `<span class="highlight-chip">✓ ${escapeHTML(h)}</span>`).join("")}</div></div>`
     : "";
+  const similarCarsHTML = renderSimilarCars(car);
 
   content.innerHTML = `
     <div style="display: flex; justify-content: space-between; align-items: flex-start; gap: 0.8rem; padding-right: 1.8rem;">
@@ -599,7 +747,10 @@ function openCarModal(id) {
         <h2 style="color: var(--accent); font-size: 1.35rem; margin-bottom: 0.3rem;">${escapeHTML(carTitle)}</h2>
         <h3 style="color: var(--gold); font-size: 1.5rem; margin-bottom: 0.8rem;">RM ${priceFormatted}</h3>
       </div>
-      <button type="button" class="btn-share-car-link" title="Copy direct link to this car">🔗 Share Car</button>
+      <div style="display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem;">
+        <button type="button" class="btn-share-car-link" title="Copy direct link to this car">🔗 Share Car</button>
+        <button type="button" class="btn-share-car-link btn-copy-car-pitch" title="Copy vehicle summary and direct link">📋 Copy Pitch</button>
+      </div>
     </div>
     <div class="modal-main-img-wrapper is-loading">
       <img id="mainModalImg" src="${escapeHTML(galleryList[0])}" class="modal-main-img" alt="${escapeHTML(carTitle)}" onload="this.parentElement.classList.remove('is-loading')" onerror="if (this.src.endsWith('/assets/brand/logo.png')) { this.parentElement.classList.remove('is-loading'); return; } this.src='assets/brand/logo.png'">
@@ -622,8 +773,10 @@ function openCarModal(id) {
       <a href="${escapeHTML(`mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}`)}" class="btn-modal-email">✉️ Email Admin</a>
       <a href="#calculator" onclick="prefillCalculator(${priceValue})" class="btn-modal-calc">📊 Loan Calc</a>
     </div>
+    ${similarCarsHTML}
   `;
   content.querySelector(".btn-share-car-link").addEventListener("click", () => copySpecificCarLink(carTitle));
+  content.querySelector(".btn-copy-car-pitch").addEventListener("click", () => copyCarPitch(car));
   content.querySelector(".btn-modal-book").addEventListener("click", () => {
     closeCarModal();
     openBookingModal(`${carTitle} (RM ${priceFormatted})`);
@@ -822,23 +975,30 @@ window.addEventListener("keydown", function (e) {
 // ==========================================
 // 9. LOAN CALCULATOR
 // ==========================================
+const DEFAULT_DOWN_PAYMENT_RATE = 0.1;
+const DEFAULT_INTEREST_RATE = 3.5;
+const DEFAULT_LOAN_TERM_YEARS = 9;
+
+function calculateMonthlyInstallment(price, downPayment, annualRate, termYears) {
+  const loanAmount = price - downPayment;
+  if (loanAmount <= 0) return null;
+
+  const interestTotal = loanAmount * (annualRate / 100) * termYears;
+  return Math.round((loanAmount + interestTotal) / (termYears * 12));
+}
+
 function runLoanCalculation() {
   const price = parseFloat(document.getElementById("calcPrice").value) || 0;
   const down = parseFloat(document.getElementById("calcDown").value) || 0;
-  const rate = parseFloat(document.getElementById("calcRate").value) || 3.5;
-  const years = parseInt(document.getElementById("calcYears").value);
-
-  const loanAmount = price - down;
+  const rate = parseFloat(document.getElementById("calcRate").value) || DEFAULT_INTEREST_RATE;
+  const years = parseInt(document.getElementById("calcYears").value, 10);
   const resultDisplay = document.getElementById("calcResultDisplay");
+  const monthly = calculateMonthlyInstallment(price, down, rate, years);
 
-  if (loanAmount <= 0) {
+  if (monthly === null) {
     resultDisplay.innerText = "Down payment exceeds selling price.";
     return;
   }
-
-  const interestTotal = loanAmount * (rate / 100) * years;
-  const totalPayable = loanAmount + interestTotal;
-  const monthly = Math.round(totalPayable / (years * 12));
 
   resultDisplay.innerHTML = `Estimated Monthly Payment: <strong>RM ${monthly.toLocaleString()} / month</strong>`;
 }
@@ -847,10 +1007,14 @@ function prefillCalculator(price) {
   closeCarModal();
   const priceInput = document.getElementById("calcPrice");
   const downInput = document.getElementById("calcDown");
+  const rateInput = document.getElementById("calcRate");
+  const yearsInput = document.getElementById("calcYears");
 
   if (priceInput && downInput) {
     priceInput.value = price;
-    downInput.value = Math.round(price * 0.1);
+    downInput.value = price * DEFAULT_DOWN_PAYMENT_RATE;
+    if (rateInput) rateInput.value = DEFAULT_INTEREST_RATE;
+    if (yearsInput) yearsInput.value = DEFAULT_LOAN_TERM_YEARS;
     runLoanCalculation();
   }
 }
