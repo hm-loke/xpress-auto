@@ -156,9 +156,40 @@ function getSafeExternalListingURL(value) {
   }
   return "";
 }
+function renderPublicFaqs(faqs) {
+  const faqList = document.getElementById("faqList");
+  if (!faqList) return;
+
+  const items = Array.isArray(faqs) ? faqs : [];
+  const fragment = document.createDocumentFragment();
+  items.forEach((faq) => {
+    if (!faq || typeof faq.question !== "string" || typeof faq.answer !== "string") return;
+    const questionText = faq.question.trim();
+    const answerText = faq.answer.trim();
+    if (!questionText || !answerText) return;
+
+    const item = document.createElement("details");
+    item.className = "faq-item";
+    const question = document.createElement("summary");
+    question.textContent = questionText;
+    const answer = document.createElement("div");
+    answer.className = "faq-answer";
+    const paragraph = document.createElement("p");
+    paragraph.textContent = answerText;
+    answer.appendChild(paragraph);
+    item.appendChild(question);
+    item.appendChild(answer);
+    fragment.appendChild(item);
+  });
+
+  while (faqList.firstChild) faqList.removeChild(faqList.firstChild);
+  faqList.appendChild(fragment);
+}
 function initializeData() {
   updateDynamicYearsInBusiness();
   setFeaturedYouTubeId(CONFIG.featuredYouTubeId);
+  const fallbackFaqs = Array.isArray(window.DEFAULT_FAQS) ? window.DEFAULT_FAQS : [];
+  renderPublicFaqs(fallbackFaqs);
   restoreFiltersFromURL();
 
   if (typeof numberPlatesData !== "undefined" && Array.isArray(numberPlatesData)) {
@@ -185,7 +216,17 @@ function initializeData() {
         }
       });
 
-      // 2. Live Cars Inventory
+      // 2. Live Public FAQs
+      db.collection("faqs").orderBy("orderIndex", "asc").onSnapshot((snapshot) => {
+        const faqs = [];
+        snapshot.forEach((doc) => faqs.push(doc.data()));
+        renderPublicFaqs(snapshot.empty ? fallbackFaqs : faqs);
+      }, (err) => {
+        console.warn("Firestore FAQs listener failed, using faqs.js fallback:", err);
+        renderPublicFaqs(fallbackFaqs);
+      });
+
+      // 3. Live Cars Inventory
       db.collection("cars").onSnapshot((snapshot) => {
         if (!snapshot.empty) {
           allCars = [];
@@ -216,7 +257,7 @@ function initializeData() {
         loadFallbackCars();
       });
 
-      // 3. Live VIP Number Plates
+      // 4. Live VIP Number Plates
       db.collection("plates").onSnapshot((snapshot) => {
         if (!snapshot.empty) {
           allPlates = [];

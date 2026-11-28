@@ -312,6 +312,85 @@
       font-weight: 800;
     }
 
+    .faq-admin-form {
+      background: #f8fafc;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      padding: 1rem;
+      margin-bottom: 1.2rem;
+    }
+
+    .faq-admin-form h3 {
+      color: #0f172a;
+      font-size: 1rem;
+      margin-bottom: 0.4rem;
+    }
+
+    .faq-admin-form .form-grid {
+      margin-top: 0.6rem;
+    }
+
+    .faq-admin-form-actions {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+    }
+
+    .faq-admin-row {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 1rem;
+      padding: 0.95rem;
+      margin-bottom: 0.75rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 10px;
+      background: #ffffff;
+    }
+
+    .faq-admin-copy {
+      flex: 1;
+      min-width: 0;
+    }
+
+    .faq-admin-question {
+      color: #0f172a;
+      font-size: 0.95rem;
+      font-weight: 800;
+      overflow-wrap: anywhere;
+    }
+
+    .faq-admin-answer {
+      margin-top: 0.35rem;
+      color: #475569;
+      font-size: 0.86rem;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+
+    .faq-admin-order {
+      margin-top: 0.35rem;
+      color: #64748b;
+      font-size: 0.76rem;
+      font-weight: 700;
+    }
+
+    .faq-admin-actions {
+      display: flex;
+      flex-shrink: 0;
+      gap: 0.45rem;
+    }
+
+    .faq-admin-status {
+      min-height: 1.2rem;
+      margin-top: 0.65rem;
+      color: #15803d;
+      font-size: 0.82rem;
+    }
+
+    .faq-admin-status.error {
+      color: #b91c1c;
+    }
     .car-row {
       display: flex;
       align-items: center;
@@ -856,6 +935,16 @@
       padding: 1.25rem;
     }
   }
+    @media (max-width: 768px) {
+      .faq-admin-row {
+        flex-direction: column;
+        align-items: stretch;
+      }
+
+      .faq-admin-actions {
+        justify-content: flex-end;
+      }
+    }
     html[data-theme="dark"] {
       color-scheme: dark;
     }
@@ -1013,6 +1102,42 @@
       color: #f1f5f9;
     }
 
+    .faq-admin-form,
+    .faq-admin-row,
+    .faq-admin-question,
+    .faq-admin-answer,
+    .faq-admin-order,
+    .faq-admin-status {
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    html[data-theme="dark"] .faq-admin-form,
+    html[data-theme="dark"] .faq-admin-row {
+      background-color: #111827;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .faq-admin-form h3,
+    html[data-theme="dark"] .faq-admin-question {
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .faq-admin-answer {
+      color: #cbd5e1;
+    }
+
+    html[data-theme="dark"] .faq-admin-order {
+      color: #94a3b8;
+    }
+
+    html[data-theme="dark"] .faq-admin-status:not(.error) {
+      color: #4ade80;
+    }
+
+    html[data-theme="dark"] .faq-admin-status.error {
+      color: #f87171;
+    }
     html[data-theme="dark"] #lockScreen h2,
     html[data-theme="dark"] .admin-wrapper [style*="color: #0f172a"] {
       color: #f1f5f9 !important;
@@ -1037,6 +1162,16 @@
       color: #fde68a !important;
     }
 
+    @media (prefers-reduced-motion: reduce) {
+      .faq-admin-form,
+      .faq-admin-row,
+      .faq-admin-question,
+      .faq-admin-answer,
+      .faq-admin-order,
+      .faq-admin-status {
+        transition: none !important;
+      }
+    }
     @media (prefers-reduced-motion: reduce) {
       body,
       .admin-tab-btn,
@@ -1130,7 +1265,11 @@
       <button type="button" id="adminTabCareers" class="admin-tab-btn" onclick="switchAdminTab('careers')">
         💼 Careers / Jawatan Kosong <span class="tab-badge" id="tabBadgeCareers">0</span>
       </button>
+      <button type="button" id="adminTabFaqs" class="admin-tab-btn" onclick="switchAdminTab('faqs')">
+        ❓ FAQs <span class="tab-badge" id="tabBadgeFaqs">0</span>
+      </button>
     </div>
+
 
     <!-- ========================================== -->
     <!-- TAB 1: CARS INVENTORY                      -->
@@ -1223,6 +1362,45 @@
         <div id="adminCareerList">
           <div style="text-align: center; padding: 2rem; color: #64748b;">Loading job vacancies...</div>
         </div>
+      </main>
+    </div>
+    <!-- TAB 4: FAQ MANAGEMENT -->
+    <div id="tab-faqs" class="hidden">
+      <div class="section-toolbar">
+        <div style="font-size: 0.88rem; color: #475569; font-weight: 600;">Manage the questions and answers shown on the public website.</div>
+        <button type="button" id="seedDefaultFaqsBtn" class="btn-sync-cloud hidden" onclick="seedDefaultFaqs()">🌱 Seed Default FAQs</button>
+      </div>
+
+      <main class="inventory-container">
+        <div class="inventory-header">
+          <h2>Public FAQs (<span id="totalFaqsCount">0</span>)</h2>
+          <span style="font-size: 0.8rem; color: #16a34a; font-weight: 700;">🟢 Live Connected</span>
+        </div>
+
+        <form id="faqForm" class="faq-admin-form" onsubmit="handleSaveFaq(event)">
+          <h3 id="faqFormHeading">Add FAQ</h3>
+          <div class="form-grid">
+            <div class="form-group form-full">
+              <label for="faqQuestionInput">Question *</label>
+              <input type="text" id="faqQuestionInput" required>
+            </div>
+            <div class="form-group form-full">
+              <label for="faqAnswerInput">Answer *</label>
+              <textarea id="faqAnswerInput" rows="4" required></textarea>
+            </div>
+            <div class="form-group">
+              <label for="faqOrderIndexInput">Display order *</label>
+              <input type="number" id="faqOrderIndexInput" min="0" step="1" value="0" required>
+            </div>
+            <div class="faq-admin-form-actions form-full">
+              <button type="submit" id="faqSaveBtn" class="btn-main-add">➕ Add FAQ</button>
+              <button type="button" id="faqCancelEditBtn" class="btn-backup hidden" onclick="resetFaqForm()">Cancel edit</button>
+            </div>
+          </div>
+          <p id="faqAdminStatus" class="faq-admin-status" role="status" aria-live="polite"></p>
+        </form>
+
+        <div id="adminFaqList" aria-live="polite"></div>
       </main>
     </div>
 
@@ -1525,6 +1703,7 @@
   <script src="js/cars.js"></script>
   <script src="js/plates.js"></script>
   <script src="js/careers.js"></script>
+  <script src="js/faqs.js"></script>
 
   <script>
     const firebaseConfig = {
@@ -1546,6 +1725,7 @@
     let allCloudCars = [];
     let allCloudPlates = [];
     let allCloudCareers = [];
+    let allCloudFaqs = [];
     let listenersStarted = false;
     let showroomSettings = {
       salesPhone1: "60163360198",
@@ -1556,6 +1736,7 @@
     let editingCarDocId = null;
     let editingPlateDocId = null;
     let editingCareerDocId = null;
+    let editingFaqDocId = null;
     let optimizedCarImages = [];
     let optimizedCarImageObjectUrls = [];
 
@@ -1738,6 +1919,18 @@
         document.getElementById("tabBadgeCareers").innerText = allCloudCareers.length;
         renderAdminCareers(allCloudCareers);
       });
+      db.collection("faqs").onSnapshot((snapshot) => {
+        allCloudFaqs = [];
+        snapshot.forEach((doc) => {
+          allCloudFaqs.push({ docId: doc.id, ...doc.data() });
+        });
+        sortByOrderIndex(allCloudFaqs);
+        renderAdminFaqs();
+      }, (err) => {
+        console.error("Failed to load FAQs:", err);
+        setFaqAdminStatus(`Unable to load FAQs: ${err.message}`, true);
+      });
+
     }
 
     function sortByOrderIndex(arr) {
@@ -1757,10 +1950,12 @@
       document.getElementById("adminTabCars").classList.toggle("active", tab === "cars");
       document.getElementById("adminTabPlates").classList.toggle("active", tab === "plates");
       document.getElementById("adminTabCareers").classList.toggle("active", tab === "careers");
+      document.getElementById("adminTabFaqs").classList.toggle("active", tab === "faqs");
 
       document.getElementById("tabSectionCars").classList.toggle("hidden", tab !== "cars");
       document.getElementById("tabSectionPlates").classList.toggle("hidden", tab !== "plates");
       document.getElementById("tabSectionCareers").classList.toggle("hidden", tab !== "careers");
+      document.getElementById("tab-faqs").classList.toggle("hidden", tab !== "faqs");
     }
 
     // ==========================================
@@ -2514,6 +2709,159 @@
       }
     }
 
+    function setFaqAdminStatus(message, isError = false) {
+      const status = document.getElementById("faqAdminStatus");
+      status.textContent = message;
+      status.classList.toggle("error", isError);
+    }
+
+    function renderAdminFaqs() {
+      const container = document.getElementById("adminFaqList");
+      const seedButton = document.getElementById("seedDefaultFaqsBtn");
+      document.getElementById("totalFaqsCount").textContent = allCloudFaqs.length;
+      document.getElementById("tabBadgeFaqs").textContent = allCloudFaqs.length;
+      seedButton.classList.toggle("hidden", allCloudFaqs.length !== 0);
+      container.replaceChildren();
+
+      if (allCloudFaqs.length === 0) {
+        const emptyMessage = document.createElement("p");
+        emptyMessage.className = "faq-admin-answer";
+        emptyMessage.textContent = "No FAQs found. Add one above or seed the default FAQs.";
+        container.appendChild(emptyMessage);
+        return;
+      }
+
+      allCloudFaqs.forEach((faq) => {
+        const row = document.createElement("article");
+        row.className = "faq-admin-row";
+        const copy = document.createElement("div");
+        copy.className = "faq-admin-copy";
+        const question = document.createElement("h3");
+        question.className = "faq-admin-question";
+        question.textContent = faq.question || "";
+        const answer = document.createElement("p");
+        answer.className = "faq-admin-answer";
+        answer.textContent = faq.answer || "";
+        const order = document.createElement("p");
+        order.className = "faq-admin-order";
+        order.textContent = `Display order: ${Number.isInteger(Number(faq.orderIndex)) ? Number(faq.orderIndex) : "Not set"}`;
+        copy.append(question, answer, order);
+
+        const actions = document.createElement("div");
+        actions.className = "faq-admin-actions";
+        const editButton = document.createElement("button");
+        editButton.type = "button";
+        editButton.className = "btn-edit-full";
+        editButton.textContent = "Edit";
+        editButton.addEventListener("click", () => openFaqEditor(faq.docId));
+        const deleteButton = document.createElement("button");
+        deleteButton.type = "button";
+        deleteButton.className = "btn-delete-item";
+        deleteButton.textContent = "Delete";
+        deleteButton.addEventListener("click", () => deleteFaq(faq.docId));
+        actions.append(editButton, deleteButton);
+        row.append(copy, actions);
+        container.appendChild(row);
+      });
+    }
+
+    function openFaqEditor(docId) {
+      const faq = allCloudFaqs.find((item) => item.docId === docId);
+      if (!faq) return;
+      editingFaqDocId = docId;
+      document.getElementById("faqFormHeading").textContent = "Edit FAQ";
+      document.getElementById("faqSaveBtn").textContent = "Save FAQ";
+      document.getElementById("faqCancelEditBtn").classList.remove("hidden");
+      document.getElementById("faqQuestionInput").value = faq.question || "";
+      document.getElementById("faqAnswerInput").value = faq.answer || "";
+      document.getElementById("faqOrderIndexInput").value = Number.isInteger(Number(faq.orderIndex)) ? Number(faq.orderIndex) : 0;
+      setFaqAdminStatus("");
+      document.getElementById("faqForm").scrollIntoView({ behavior: "smooth", block: "start" });
+    }
+
+    function resetFaqForm() {
+      editingFaqDocId = null;
+      document.getElementById("faqForm").reset();
+      document.getElementById("faqFormHeading").textContent = "Add FAQ";
+      document.getElementById("faqSaveBtn").textContent = "➕ Add FAQ";
+      document.getElementById("faqCancelEditBtn").classList.add("hidden");
+      setFaqAdminStatus("");
+    }
+
+    async function handleSaveFaq(event) {
+      event.preventDefault();
+      const question = document.getElementById("faqQuestionInput").value.trim();
+      const answer = document.getElementById("faqAnswerInput").value.trim();
+      const orderIndex = Number(document.getElementById("faqOrderIndexInput").value);
+      if (!question || !answer || !Number.isInteger(orderIndex) || orderIndex < 0) {
+        setFaqAdminStatus("Enter a question, answer, and a non-negative whole-number display order.", true);
+        return;
+      }
+
+      const wasEditing = Boolean(editingFaqDocId);
+      const payload = { question, answer, orderIndex };
+      if (!wasEditing) payload.createdAt = firebase.firestore.FieldValue.serverTimestamp();
+
+      try {
+        if (wasEditing) {
+          await db.collection("faqs").doc(editingFaqDocId).update(payload);
+        } else {
+          await db.collection("faqs").add(payload);
+        }
+        resetFaqForm();
+        setFaqAdminStatus(wasEditing ? "FAQ updated." : "FAQ added.");
+      } catch (err) {
+        console.error("Failed to save FAQ:", err);
+        setFaqAdminStatus(`Unable to save FAQ: ${err.message}`, true);
+      }
+    }
+
+    async function deleteFaq(docId) {
+      if (!window.confirm("Delete this FAQ?")) return;
+      try {
+        await db.collection("faqs").doc(docId).delete();
+        if (editingFaqDocId === docId) resetFaqForm();
+        setFaqAdminStatus("FAQ deleted.");
+      } catch (err) {
+        console.error("Failed to delete FAQ:", err);
+        setFaqAdminStatus(`Unable to delete FAQ: ${err.message}`, true);
+      }
+    }
+
+    async function seedDefaultFaqs() {
+      if (allCloudFaqs.length !== 0) {
+        setFaqAdminStatus("Default FAQs can only be seeded when the collection is empty.", true);
+        return;
+      }
+      const defaults = window.DEFAULT_FAQS;
+      if (!Array.isArray(defaults) || defaults.length === 0) {
+        setFaqAdminStatus("Default FAQ data is unavailable.", true);
+        return;
+      }
+
+      const button = document.getElementById("seedDefaultFaqsBtn");
+      button.disabled = true;
+      try {
+        const batch = db.batch();
+        defaults.forEach((faq, index) => {
+          const doc = db.collection("faqs").doc();
+          batch.set(doc, {
+            question: faq.question,
+            answer: faq.answer,
+            orderIndex: Number.isInteger(faq.orderIndex) ? faq.orderIndex : index,
+            createdAt: firebase.firestore.FieldValue.serverTimestamp()
+          });
+        });
+        await batch.commit();
+        setFaqAdminStatus("Default FAQs added.");
+      } catch (err) {
+        console.error("Failed to seed FAQs:", err);
+        setFaqAdminStatus(`Unable to seed FAQs: ${err.message}`, true);
+      } finally {
+        button.disabled = false;
+        button.classList.toggle("hidden", allCloudFaqs.length !== 0);
+      }
+    }
     // ==========================================
     // 8. SHOWROOM SETTINGS
     // ==========================================

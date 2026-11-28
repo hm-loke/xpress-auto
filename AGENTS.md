@@ -1,4 +1,4 @@
-Project layout: index.html, admin.html, css/style.css, js/app.js, js/cars.js, js/plates.js, js/careers.js, firebase.json, firestore.rules, and assets/.
+Project layout: index.html, admin.html, css/style.css, js/app.js, js/cars.js, js/plates.js, js/careers.js, js/faqs.js, firebase.json, firestore.rules, and assets/.
 
 Architecture & hosting: Static Vanilla HTML/CSS/JS deployed on Cloudflare Pages with zero build step; Cloud Firestore (cars, plates, careers, settings) via Firebase v9 compat SDKs with local .js fallbacks.
 
