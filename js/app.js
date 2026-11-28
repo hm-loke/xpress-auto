@@ -14,6 +14,30 @@ const CONFIG = {
 
 const defaultDocumentTitle = document.title;
 
+function updateThemeToggleButton() {
+  const button = document.getElementById("themeToggleBtn");
+  if (!button) return;
+
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  button.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+  button.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+  button.setAttribute("aria-pressed", String(isDark));
+}
+
+function toggleTheme() {
+  const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+  const theme = isDark ? "light" : "dark";
+  document.documentElement.setAttribute("data-theme", theme);
+
+  try {
+    localStorage.setItem("xpressTheme", theme);
+  } catch (error) {
+    console.warn("Unable to save theme preference.", error);
+  }
+
+  updateThemeToggleButton();
+}
+
 // Firebase Web Keys
 const firebaseConfig = {
   apiKey: "AIzaSyBm8-nZfajStErxzDQpbABdrY4ivBLEETg",
@@ -1133,6 +1157,7 @@ function submitTradeInEmail() {
 // 11. BOOTSTRAP
 // ==========================================
 document.addEventListener("DOMContentLoaded", () => {
+  updateThemeToggleButton();
   initializeData();
   runLoanCalculation();
 });

@@ -40,7 +40,7 @@ body {
 }
 
 /* ========================================== */
-/* 2. TOP HEADER & NAVIGATION                 */
+/* 2. TOP NAVIGATION                          */
 /* ========================================== */
 .top-bar {
   background: var(--primary);
@@ -66,9 +66,7 @@ header {
   justify-content: space-between;
   align-items: center;
   box-shadow: 0 2px 10px rgba(0,0,0,0.05);
-  position: sticky;
-  top: 0;
-  z-index: 100;
+
 }
 
 .brand-header {
@@ -158,6 +156,24 @@ nav a:hover {
 .btn-wa-header:hover {
   background: var(--green-wa-hover) !important;
   transform: translateY(-1px);
+}
+
+.theme-toggle {
+  margin-left: 1.1rem;
+  padding: 0.45rem 0.7rem;
+  border: 1px solid var(--border);
+  border-radius: 6px;
+  background: var(--card);
+  color: var(--text);
+  font-size: 0.8rem;
+  font-weight: 700;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.theme-toggle:focus-visible {
+  outline: 3px solid var(--gold);
+  outline-offset: 2px;
 }
 
 /* ========================================== */
@@ -1830,7 +1846,7 @@ html, body {
     width: 100%;
   }
 
-  nav a, .btn-career-nav {
+  nav a, .btn-career-nav, .theme-toggle {
     margin: 0;
     font-size: 0.8rem;
   }
@@ -2327,4 +2343,248 @@ html, body {
   .booking-submit-row, .tradein-btn-row {
     grid-template-columns: 1fr;
   }
+}
+
+html[data-theme="dark"] {
+  color-scheme: dark;
+  --primary: #111827;
+  --accent: #60a5fa;
+  --accent-hover: #93c5fd;
+  --gold: #fbbf24;
+  --yellow-badge: #fde047;
+  --bg: #0b1120;
+  --card: #111827;
+  --border: #334155;
+  --text: #f1f5f9;
+  --text-muted: #94a3b8;
+}
+
+html[data-theme="dark"] body {
+  background-color: var(--bg);
+  color: var(--text);
+}
+
+body,
+header,
+.dealer-profile-card,
+.dealer-meta-grid,
+.filter-card,
+.cat-tab-btn,
+.budget-preset,
+.car-card,
+.similar-car-card,
+.modal-box,
+.modal-specs,
+.modal-desc-box,
+.job-listing-card,
+.service-card,
+.calc-section,
+.calc-card,
+.calc-display,
+.faq-item,
+.location-section,
+.mobile-sticky-bar,
+.loan-docs-box,
+.input-field input,
+.input-field select,
+.filter-item input,
+.filter-item select,
+.form-row input,
+.form-row select,
+.theme-toggle {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+}
+
+.car-card,
+.similar-car-card,
+.cat-tab-btn {
+  transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease, transform 0.25s ease, box-shadow 0.25s ease;
+}
+
+html[data-theme="dark"] header,
+html[data-theme="dark"] .dealer-profile-card,
+html[data-theme="dark"] .filter-card,
+html[data-theme="dark"] .cat-tab-btn:not(.active),
+html[data-theme="dark"] .budget-preset:not(.active),
+html[data-theme="dark"] .car-card,
+html[data-theme="dark"] .similar-car-card,
+html[data-theme="dark"] .modal-box,
+html[data-theme="dark"] .modal-specs,
+html[data-theme="dark"] .modal-desc-box,
+html[data-theme="dark"] .job-listing-card,
+html[data-theme="dark"] .service-card,
+html[data-theme="dark"] .calc-card,
+html[data-theme="dark"] .faq-item,
+html[data-theme="dark"] .location-section,
+html[data-theme="dark"] .loan-docs-box {
+  background-color: var(--card);
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html[data-theme="dark"] .dealer-meta-grid,
+html[data-theme="dark"] .calc-section,
+html[data-theme="dark"] .calc-display,
+html[data-theme="dark"] .btn-phone-call,
+html[data-theme="dark"] .btn-contact-action,
+html[data-theme="dark"] .btn-card-details,
+html[data-theme="dark"] .btn-mudah-badge,
+html[data-theme="dark"] .page-btn:not(.active),
+html[data-theme="dark"] .share-icon-btn:not(.btn-share-tt):not(.btn-share-ig):not(.btn-share-fb):not(.btn-share-yt):not(.btn-share-wa):not(.btn-share-copy) {
+  background-color: #1e293b;
+  border-color: var(--border);
+  color: var(--text);
+}
+
+html[data-theme="dark"] nav a {
+  color: var(--text);
+}
+
+html[data-theme="dark"] .theme-toggle {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: var(--text);
+}
+
+html[data-theme="dark"] .btn-career-nav,
+html[data-theme="dark"] .btn-email-header,
+html[data-theme="dark"] .btn-card-email,
+html[data-theme="dark"] .btn-modal-email,
+html[data-theme="dark"] .btn-share-car-link {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: #bfdbfe !important;
+}
+
+html[data-theme="dark"] .btn-career-nav:hover,
+html[data-theme="dark"] .btn-email-header:hover,
+html[data-theme="dark"] .btn-share-copy,
+html[data-theme="dark"] .cat-tab-btn.active,
+html[data-theme="dark"] .budget-preset.active,
+html[data-theme="dark"] .btn-mudah-badge:hover,
+html[data-theme="dark"] .page-btn.active,
+html[data-theme="dark"] .btn-reset-filters,
+html[data-theme="dark"] .btn-modal-mudah,
+html[data-theme="dark"] .featured-video-link,
+html[data-theme="dark"] .btn-card-email:hover,
+html[data-theme="dark"] .btn-modal-email:hover,
+html[data-theme="dark"] .btn-share-car-link:hover,
+html[data-theme="dark"] .btn-booking-email {
+  background-color: #2563eb;
+  border-color: #2563eb;
+  color: #ffffff !important;
+}
+
+html[data-theme="dark"] .btn-card-details:hover,
+html[data-theme="dark"] .page-btn:hover {
+  background-color: #334155;
+  color: #f1f5f9;
+}
+
+html[data-theme="dark"] .badge-verified-pill,
+html[data-theme="dark"] .highlight-chip,
+html[data-theme="dark"] .badge-career {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: #bfdbfe;
+}
+
+html[data-theme="dark"] .career-salary-box {
+  background-color: #052e25;
+  border-color: #166534;
+  color: #bbf7d0;
+}
+
+html[data-theme="dark"] .calc-display {
+  background-color: #0b1120;
+  color: #93c5fd;
+}
+
+html[data-theme="dark"] .services-section {
+  background-color: #111827;
+  border-color: var(--border);
+}
+
+html[data-theme="dark"] .services-section p,
+html[data-theme="dark"] .faq-answer,
+html[data-theme="dark"] .car-card-meta span,
+html[data-theme="dark"] footer {
+  color: var(--text-muted);
+}
+
+html[data-theme="dark"] .faq-section .section-heading h2,
+html[data-theme="dark"] .faq-item summary,
+html[data-theme="dark"] .similar-cars-section h3,
+html[data-theme="dark"] .featured-video-section .section-heading h2,
+html[data-theme="dark"] .doc-col strong,
+html[data-theme="dark"] .btn-phone-call {
+  color: var(--text);
+}
+
+html[data-theme="dark"] input,
+html[data-theme="dark"] select,
+html[data-theme="dark"] textarea {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: var(--text);
+}
+
+html[data-theme="dark"] input::placeholder,
+html[data-theme="dark"] textarea::placeholder {
+  color: #94a3b8;
+  opacity: 1;
+}
+
+html[data-theme="dark"] option {
+  background-color: #1e293b;
+  color: var(--text);
+}
+
+html[data-theme="dark"] footer {
+  color: #94a3b8;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  html {
+    scroll-behavior: auto;
+  }
+
+  body,
+  header,
+  .dealer-profile-card,
+  .dealer-meta-grid,
+  .filter-card,
+  .cat-tab-btn,
+  .budget-preset,
+  .car-card,
+  .similar-car-card,
+  .modal-box,
+  .modal-specs,
+  .modal-desc-box,
+  .job-listing-card,
+  .service-card,
+  .calc-section,
+  .calc-card,
+  .calc-display,
+  .faq-item,
+  .location-section,
+  .mobile-sticky-bar,
+  .loan-docs-box,
+  input,
+  select,
+  textarea,
+  .theme-toggle {
+    transition: none !important;
+  }
+}
+
+html[data-theme="dark"] .mobile-sticky-bar {
+  background-color: #111827;
+  border-top: 1px solid #334155;
+}
+
+html[data-theme="dark"] .sticky-email {
+  background-color: #1e293b;
+  border-color: #475569;
+  color: #bfdbfe !important;
 }

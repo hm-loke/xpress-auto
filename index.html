@@ -5,6 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <meta name="description" content="Xpress Auto Sdn Bhd (202201013971 / 1459668-H) - Used car dealer in Seksyen 15, Shah Alam. Quality pre-owned cars, VIP number plates, and financing.">
   <title>Xpress Auto Sdn Bhd | Used Cars & VIP Plates Shah Alam</title>
+  <script>
+    (function () {
+      let theme = "light";
+      try {
+        theme = localStorage.getItem("xpressTheme") === "dark" ? "dark" : "light";
+      } catch (error) {
+        console.warn("Unable to read theme preference.", error);
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <link rel="stylesheet" href="css/style.css">
 
   <!-- Open Graph / Social Sharing Previews -->
@@ -120,7 +131,7 @@
     </div>
   </div>
 
-  <!-- 2. STICKY NAVIGATION HEADER -->
+  <!-- 2. TOP NAVIGATION HEADER -->
   <header>
     <div class="brand-header">
       <img src="assets/brand/logo.webp" alt="Xpress Auto Sdn Bhd Logo" class="brand-logo-img" onerror="this.src='assets/brand/logo.png'">
@@ -140,6 +151,7 @@
       <button type="button" onclick="openCareerModal()" class="btn-career-nav">💼 Careers / Jawatan Kosong</button>
       <a href="mailto:xpressusedcar600198@gmail.com?subject=General%20Showroom%20Inquiry%20-%20Xpress%20Auto%20Sdn%20Bhd" data-sales-email class="btn-email-header">✉️ Email Us</a>
       <a href="https://wa.me/60163360198" data-sales-wa class="btn-wa-header" target="_blank" rel="noopener">💬 WhatsApp</a>
+      <button type="button" id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch to dark theme" aria-pressed="false">🌙 Dark</button>
     </nav>
   </header>
 

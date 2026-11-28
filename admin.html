@@ -4,7 +4,17 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title>Xpress Auto Sdn Bhd | Showroom Stock Manager</title>
-  
+  <script>
+    (function () {
+      let theme = "light";
+      try {
+        theme = localStorage.getItem("xpressTheme") === "dark" ? "dark" : "light";
+      } catch (error) {
+        console.warn("Unable to read theme preference.", error);
+      }
+      document.documentElement.setAttribute("data-theme", theme);
+    })();
+  </script>
   <style>
     * {
       box-sizing: border-box;
@@ -189,6 +199,18 @@
     }
 
     .btn-logout:hover { background: #991b1b; color: #ffffff; }
+
+    .btn-theme-toggle {
+      background: #1e293b;
+      border: 1px solid #475569;
+      color: #f8fafc;
+      padding: 0.72rem 1rem;
+      border-radius: 8px;
+      font-weight: 700;
+      font-size: 0.85rem;
+      cursor: pointer;
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
 
     /* KPI Summary Stat Cards */
     .kpi-grid {
@@ -834,6 +856,210 @@
       padding: 1.25rem;
     }
   }
+    html[data-theme="dark"] {
+      color-scheme: dark;
+    }
+
+    html[data-theme="dark"] body {
+      background-color: #0b1120;
+      color: #f1f5f9;
+    }
+
+    body,
+    .admin-tab-btn,
+    .kpi-card,
+    .section-toolbar,
+    .admin-search-input,
+    .inventory-container,
+    .car-row,
+    .order-btn-group,
+    .btn-order-action,
+    .btn-edit-full,
+    .btn-delete-item,
+    .modal-window,
+    .entry-mode-tabs,
+    .entry-mode-btn,
+    .form-group input,
+    .form-group select,
+    .form-group textarea,
+    .auth-input,
+    .btn-theme-toggle {
+      transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
+    }
+
+    html[data-theme="dark"] .admin-tab-btn:not(.active),
+    html[data-theme="dark"] .kpi-card,
+    html[data-theme="dark"] .section-toolbar,
+    html[data-theme="dark"] .inventory-container,
+    html[data-theme="dark"] .car-row:not(.is-sold-row),
+    html[data-theme="dark"] .modal-window,
+    html[data-theme="dark"] .lock-card,
+    html[data-theme="dark"] .car-image-optimizer,
+    html[data-theme="dark"] .image-optimizer-item {
+      background-color: #111827;
+      border-color: #334155;
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .admin-tab-btn:not(.active),
+    html[data-theme="dark"] .admin-search-input,
+    html[data-theme="dark"] .admin-status-filter,
+    html[data-theme="dark"] .order-btn-group,
+    html[data-theme="dark"] .btn-order-action,
+    html[data-theme="dark"] .btn-edit-full,
+    html[data-theme="dark"] .btn-delete-item,
+    html[data-theme="dark"] .entry-mode-tabs,
+    html[data-theme="dark"] .entry-mode-btn.active {
+      background-color: #1e293b;
+      border-color: #475569;
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .car-row.is-sold-row {
+      background-color: #2b171b;
+      border-color: #7f1d1d;
+    }
+
+    html[data-theme="dark"] .inventory-header {
+      border-bottom-color: #334155;
+    }
+
+    html[data-theme="dark"] .inventory-header h2,
+    html[data-theme="dark"] .car-meta-details h3,
+    html[data-theme="dark"] .form-group label,
+    html[data-theme="dark"] .auth-field label,
+    html[data-theme="dark"] .modal-window h2 {
+      color: #f1f5f9 !important;
+    }
+
+    html[data-theme="dark"] .kpi-label,
+    html[data-theme="dark"] .car-meta-sub,
+    html[data-theme="dark"] .image-optimizer-help,
+    html[data-theme="dark"] .image-optimizer-status,
+    html[data-theme="dark"] .modal-window p {
+      color: #94a3b8;
+    }
+
+    html[data-theme="dark"] .kpi-value.text-green { color: #4ade80; }
+    html[data-theme="dark"] .kpi-value.text-red { color: #f87171; }
+    html[data-theme="dark"] .kpi-value.text-gold,
+    html[data-theme="dark"] .car-meta-price { color: #fbbf24; }
+
+    html[data-theme="dark"] .job-mini-badge,
+    html[data-theme="dark"] .btn-edit-inline {
+      background-color: #1e293b;
+      border-color: #475569;
+      color: #bfdbfe;
+    }
+
+    html[data-theme="dark"] .form-group input,
+    html[data-theme="dark"] .form-group select,
+    html[data-theme="dark"] .form-group textarea,
+    html[data-theme="dark"] .auth-input {
+      background-color: #1e293b;
+      border-color: #475569;
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .form-group input::placeholder,
+    html[data-theme="dark"] .form-group textarea::placeholder,
+    html[data-theme="dark"] .admin-search-input::placeholder,
+    html[data-theme="dark"] .auth-input::placeholder {
+      color: #94a3b8;
+      opacity: 1;
+    }
+
+    html[data-theme="dark"] .form-group input:focus,
+    html[data-theme="dark"] .form-group select:focus,
+    html[data-theme="dark"] .form-group textarea:focus,
+    html[data-theme="dark"] .auth-input:focus,
+    html[data-theme="dark"] .admin-search-input:focus {
+      border-color: #60a5fa;
+    }
+
+    html[data-theme="dark"] select option {
+      background-color: #1e293b;
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .modal-close-btn {
+      color: #94a3b8;
+    }
+
+    html[data-theme="dark"] .entry-mode-btn {
+      color: #cbd5e1;
+    }
+
+    html[data-theme="dark"] .entry-mode-btn.active {
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .state-available {
+      background-color: #15803d;
+    }
+
+    html[data-theme="dark"] .state-sold {
+      background-color: #b91c1c;
+    }
+
+    html[data-theme="dark"] #addCarModal .form-group div[style*="background: #f8fafc"] {
+      background: #1e293b !important;
+      border-color: #475569 !important;
+      color: #cbd5e1 !important;
+    }
+
+    html[data-theme="dark"] #addCarModal .form-group button[style*="background: #e2e8f0"] {
+      background: #334155 !important;
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] #lockScreen h2,
+    html[data-theme="dark"] .admin-wrapper [style*="color: #0f172a"] {
+      color: #f1f5f9 !important;
+    }
+
+    html[data-theme="dark"] #lockScreen p,
+    html[data-theme="dark"] .modal-window p,
+    html[data-theme="dark"] .admin-wrapper [style*="color: #64748b"] {
+      color: #94a3b8 !important;
+    }
+
+    html[data-theme="dark"] .image-optimizer-path {
+      color: #f1f5f9;
+    }
+
+    html[data-theme="dark"] .image-optimizer-download {
+      color: #60a5fa;
+    }
+
+    html[data-theme="dark"] .admin-wrapper [style*="background:#fef3c7"] {
+      background: #422006 !important;
+      color: #fde68a !important;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      body,
+      .admin-tab-btn,
+      .kpi-card,
+      .section-toolbar,
+      .admin-search-input,
+      .inventory-container,
+      .car-row,
+      .order-btn-group,
+      .btn-order-action,
+      .btn-edit-full,
+      .btn-delete-item,
+      .modal-window,
+      .entry-mode-tabs,
+      .entry-mode-btn,
+      .form-group input,
+      .form-group select,
+      .form-group textarea,
+      .auth-input,
+      .btn-theme-toggle {
+        transition: none !important;
+      }
+    }
   </style>
 
   <!-- Firebase SDKs (App, Auth & Firestore) -->
@@ -883,6 +1109,9 @@
         </button>
         <button type="button" class="btn-backup" onclick="exportAllBackups()">
           📦 Download All Backups
+        </button>
+        <button type="button" id="adminThemeToggleBtn" class="btn-theme-toggle" onclick="toggleTheme()" aria-label="Switch to dark theme" aria-pressed="false">
+          🌙 Dark
         </button>
         <button type="button" class="btn-logout" onclick="handleAdminLogout()">
           🚪 Sign Out
@@ -1329,6 +1558,32 @@
     let editingCareerDocId = null;
     let optimizedCarImages = [];
     let optimizedCarImageObjectUrls = [];
+
+    function updateThemeToggleButton() {
+      const button = document.getElementById("adminThemeToggleBtn");
+      if (!button) return;
+
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      button.textContent = isDark ? "☀️ Light" : "🌙 Dark";
+      button.setAttribute("aria-label", `Switch to ${isDark ? "light" : "dark"} theme`);
+      button.setAttribute("aria-pressed", String(isDark));
+    }
+
+    function toggleTheme() {
+      const isDark = document.documentElement.getAttribute("data-theme") === "dark";
+      const theme = isDark ? "light" : "dark";
+      document.documentElement.setAttribute("data-theme", theme);
+
+      try {
+        localStorage.setItem("xpressTheme", theme);
+      } catch (error) {
+        console.warn("Unable to save theme preference.", error);
+      }
+
+      updateThemeToggleButton();
+    }
+
+    updateThemeToggleButton();
 
     // ==========================================
     // 1. FIREBASE AUTHENTICATION LIFECYCLE
