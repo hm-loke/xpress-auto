@@ -42,9 +42,37 @@ function escapeHTML(value) {
   })[char]);
 }
 
+function extractYouTubeVideoId(value) {
+  const input = String(value || "").trim();
+  if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+
+  let url;
+  try {
+    url = new URL(/^[a-z][a-z\d+.-]*:/i.test(input) ? input : `https://${input}`);
+  } catch (error) {
+    return "";
+  }
+
+  if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+  const hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+  let videoId = "";
+  if (hostname === "youtu.be") {
+    videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+  } else if (hostname === "youtube.com" || hostname === "m.youtube.com") {
+    if (url.pathname === "/watch") {
+      videoId = url.searchParams.get("v") || "";
+    } else {
+      const pathMatch = url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/);
+      videoId = pathMatch ? pathMatch[1] : "";
+    }
+  }
+
+  return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+}
+
 function setFeaturedYouTubeId(value) {
-  const videoId = String(value || "").trim();
-  if (!/^[A-Za-z0-9_-]{11}$/.test(videoId)) {
+  const videoId = extractYouTubeVideoId(value);
+  if (!videoId) {
     console.warn("Ignoring invalid featuredYouTubeId setting.");
     return;
   }
@@ -56,6 +84,7 @@ function setFeaturedYouTubeId(value) {
     iframe.dataset.videoId = videoId;
   }
 }
+
 function getSafeMediaURL(value, fallback = "assets/brand/logo.png") {
   const url = String(value || "").trim();
   if (!url) return fallback;
@@ -92,6 +121,17 @@ function createSlugFromTitle(title) {
   return (title || "").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "");
 }
 
+function getSafeExternalListingURL(value) {
+  const url = String(value || "").trim();
+  if (!url) return "";
+  try {
+    const parsed = new URL(url);
+    if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname) return url;
+  } catch (error) {
+    return "";
+  }
+  return "";
+}
 function initializeData() {
   updateDynamicYearsInBusiness();
   setFeaturedYouTubeId(CONFIG.featuredYouTubeId);
@@ -437,6 +477,15 @@ function getDynamicBadgeClass(badge) {
   return "badge-blue";
 }
 
+function isWithinNewArrivalWindow(createdAt) {
+  if (!createdAt) return false;
+
+  const createdDate = typeof createdAt.toDate === "function" ? createdAt.toDate() : new Date(createdAt);
+  const ageInMilliseconds = Date.now() - createdDate.getTime();
+  const fourteenDaysInMilliseconds = 14 * 24 * 60 * 60 * 1000;
+  return Number.isFinite(ageInMilliseconds) && ageInMilliseconds >= 0 && ageInMilliseconds <= fourteenDaysInMilliseconds;
+}
+
 function renderInventoryPage(page = 1) {
   currentPage = page;
   const grid = document.getElementById("carGrid");
@@ -468,7 +517,9 @@ function renderInventoryPage(page = 1) {
   pageItems.forEach((car) => {
     const safeVideoURL = getSafeMediaURL(car.videoPreview, "");
     const hasVideo = Boolean(safeVideoURL);
-    const badgeClass = getDynamicBadgeClass(car.badge);
+    const customBadge = String(car.badge || "").trim();
+    const badgeClass = getDynamicBadgeClass(customBadge);
+    const showNewArrivalBadge = !customBadge && isWithinNewArrivalWindow(car.createdAt);
     const carPhone = String(car.salesPhone || CONFIG.salesPhone1).replace(/\D/g, "");
     const carTitle = String(car.title || "Vehicle");
     const carId = Number(car.id);
@@ -491,7 +542,7 @@ function renderInventoryPage(page = 1) {
     card.innerHTML = `
       <div class="card-img-wrapper is-loading">
         <span class="badge-tag">${escapeHTML(car.bodyType || "Sedan")}</span>
-        ${car.badge ? `<span class="badge-promo ${badgeClass}">${escapeHTML(car.badge)}</span>` : ""}
+        ${customBadge ? `<span class="badge-promo ${badgeClass}">${escapeHTML(customBadge)}</span>` : showNewArrivalBadge ? `<span class="badge-new-arrival">New Arrival</span>` : ""}
         <img src="${imageURL}" alt="${escapeHTML(carTitle)}" class="car-card-img" onclick="openCarModal(${carId})" loading="lazy" onload="this.parentElement.classList.remove('is-loading')" onerror="if (this.src.endsWith('/assets/brand/logo.png')) { this.parentElement.classList.remove('is-loading'); return; } this.src='assets/brand/logo.png'">
         ${hasVideo ? `<video class="car-card-video" src="${videoURL}" muted loop playsinline preload="none"></video><span class="video-badge-indicator">▶ Video</span>` : ""}
       </div>
@@ -744,6 +795,7 @@ function openCarModal(id) {
   const carPhone = String(car.salesPhone || CONFIG.salesPhone1).replace(/\D/g, "");
   const carTitle = String(car.title || "Vehicle");
   document.title = `${carTitle} | ${CONFIG.businessName}`;
+  const externalListingURL = getSafeExternalListingURL(car.mudahUrl || car.externalListingUrl || car.externalUrl);
   const priceValue = Number(car.price) || 0;
   const priceFormatted = priceValue.toLocaleString();
   const galleryList = (Array.isArray(car.gallery) && car.gallery.length > 0 ? car.gallery : [car.mainImage])
@@ -791,6 +843,7 @@ function openCarModal(id) {
       <a href="https://wa.me/${escapeHTML(carPhone)}?text=${waText}" target="_blank" rel="noopener" class="btn-modal-wa">💬 WhatsApp</a>
       <a href="${escapeHTML(`mailto:${CONFIG.salesEmail}?subject=${emailSubject}&body=${emailBody}`)}" class="btn-modal-email">✉️ Email Admin</a>
       <a href="#calculator" onclick="prefillCalculator(${priceValue})" class="btn-modal-calc">📊 Loan Calc</a>
+      ${externalListingURL ? `<a href="${escapeHTML(externalListingURL)}" target="_blank" rel="noopener noreferrer" class="btn-modal-mudah">🔗 View External Listing</a>` : ""}
     </div>
     ${similarCarsHTML}
   `;

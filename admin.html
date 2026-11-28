@@ -252,6 +252,13 @@
 
     .admin-search-input:focus { border-color: #2563eb; }
 
+    .admin-status-filter {
+      flex: 0 0 170px;
+      min-width: 170px;
+      background: #ffffff;
+      cursor: pointer;
+    }
+
     .toolbar-btn-group {
       display: flex;
       gap: 0.5rem;
@@ -480,6 +487,19 @@
     .state-available { background: #16a34a; color: #ffffff; }
     .state-sold { background: #dc2626; color: #ffffff; }
 
+    .car-status-select {
+      min-width: 132px;
+      padding: 0.68rem 0.75rem;
+      border: none;
+      border-radius: 8px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      cursor: pointer;
+      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    }
+
+    .car-status-select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+
     .btn-delete-item {
       background: #ffffff;
       border: 1px solid #cbd5e1;
@@ -616,6 +636,49 @@
       font-weight: 800;
       cursor: pointer;
       margin-top: 1.2rem;
+    }
+
+    .car-image-optimizer {
+      background: #f8fafc;
+      border: 1px solid #cbd5e1;
+      border-radius: 8px;
+      padding: 0.85rem;
+    }
+
+    .image-optimizer-help, .image-optimizer-status {
+      margin-top: 0.45rem;
+      color: #64748b;
+      font-size: 0.78rem;
+      line-height: 1.45;
+    }
+
+    .image-optimizer-results {
+      display: grid;
+      gap: 0.45rem;
+      margin-top: 0.65rem;
+    }
+
+    .image-optimizer-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.65rem;
+      padding: 0.55rem;
+      border: 1px solid #e2e8f0;
+      border-radius: 6px;
+      background: #ffffff;
+      font-size: 0.78rem;
+    }
+
+    .image-optimizer-path {
+      color: #0f172a;
+      overflow-wrap: anywhere;
+    }
+
+    .image-optimizer-download {
+      flex-shrink: 0;
+      color: #1d4ed8;
+      font-weight: 700;
     }
 
     .btn-submit-publish:hover { background: #1d4ed8; }
@@ -861,7 +924,12 @@
       </div>
 
       <div class="section-toolbar">
-        <input type="text" id="adminSearchInput" class="admin-search-input" placeholder="🔍 Search vehicle name, brand, or year..." oninput="filterAdminList()">
+        <input type="text" id="adminSearchInput" class="admin-search-input" placeholder="🔍 Search vehicle name, brand, or year..." aria-label="Search cars by name, brand, or year" oninput="filterAdminList()">
+        <select id="adminStatusFilter" class="admin-search-input admin-status-filter" aria-label="Filter cars by status" onchange="filterAdminList()">
+          <option value="All">All statuses</option>
+          <option value="Available">Available</option>
+          <option value="Sold">Sold</option>
+        </select>
         <div class="toolbar-btn-group">
           <button type="button" class="btn-sync-cloud" onclick="syncCarsFromLocal()">⚡ Sync cars.js</button>
           <button type="button" class="btn-backup" onclick="exportCarsBackup()">💾 Download cars.js</button>
@@ -956,7 +1024,7 @@
         <div class="form-grid">
           <div class="form-group form-full">
             <label for="carTitle">Full Vehicle Title *</label>
-            <input type="text" id="carTitle" placeholder="e.g. 2024 Honda CITY HATCHBACK 1.5 V MY21 GN5 (A)" required>
+            <input type="text" id="carTitle" placeholder="e.g. 2024 Honda CITY HATCHBACK 1.5 V MY21 GN5 (A)" required oninput="refreshOptimizedCarImagePaths()">
           </div>
 
           <div class="form-group">
@@ -1011,9 +1079,23 @@
           </div>
 
           <div class="form-group form-full">
-            <label for="carImage">Main Cover Image URL *</label>
+            <label for="carMudahUrl">Mudah / External Listing URL (Optional)</label>
+            <input type="url" id="carMudahUrl" placeholder="https://www.mudah.my/...">
+          </div>
+
+          <div class="form-group form-full car-image-optimizer">
+            <label for="carImageFiles">Optimize local photos for Cloudflare Pages (Optional)</label>
+            <input type="file" id="carImageFiles" accept="image/*" multiple onchange="optimizeCarImageFiles(this.files)">
+            <p class="image-optimizer-help">Enter the vehicle title first. Files are resized to at most 1280px wide and exported as WebP at about 80% quality. Download them, place them in the suggested repository paths, then use those paths below. No cloud storage is used.</p>
+            <div id="carImageOptimizerStatus" class="image-optimizer-status" role="status" aria-live="polite"></div>
+            <div id="carImageOptimizerResults" class="image-optimizer-results"></div>
+            <button type="button" id="useOptimizedImagePaths" class="btn-edit-inline hidden" onclick="useOptimizedCarImagePaths()">Use suggested paths in form</button>
+          </div>
+
+          <div class="form-group form-full">
+            <label for="carImage">Main Cover Image URL or Local Path *</label>
             <div style="display: flex; gap: 0.8rem; align-items: center;">
-              <input type="text" id="carImage" placeholder="Paste main image link" required oninput="previewLiveImage(this.value)">
+              <input type="text" id="carImage" placeholder="https://... or assets/cars/vehicle-name/1.webp" required oninput="previewLiveImage(this.value)">
               <img id="imagePreviewBox" src="assets/brand/logo.png" style="width: 56px; height: 42px; object-fit: cover; border-radius: 6px; border: 1px solid #cbd5e1; flex-shrink: 0; background: #0f172a;" alt="Preview" onerror="this.src='assets/brand/logo.png'">
             </div>
           </div>
@@ -1023,7 +1105,7 @@
               <label for="carGallery" style="margin-bottom: 0;">Gallery Images</label>
               <span id="galleryCountBadge" style="font-size: 0.78rem; color: #2563eb; font-weight: 700;"></span>
             </div>
-            <textarea id="carGallery" rows="4" placeholder="Paste image links here. Glued URLs, spaces, and line breaks are handled automatically." oninput="updateGalleryCount(this.value)"></textarea>
+            <textarea id="carGallery" rows="4" placeholder="Paste image URLs or local assets paths, one per line." oninput="updateGalleryCount(this.value)"></textarea>
           </div>
 
           <div class="form-group form-full">
@@ -1182,13 +1264,13 @@
   </div>
 
   <!-- ========================================== -->
-  <!-- MODAL 4: SHOWROOM WHATSAPP SETTINGS        -->
+  <!-- MODAL 4: SHOWROOM SETTINGS        -->
   <!-- ========================================== -->
   <div id="settingsModal" class="modal-overlay">
     <div class="modal-window" style="max-width: 480px;">
       <button type="button" class="modal-close-btn" onclick="closeSettingsModal()">&times;</button>
-      <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">⚙️ Showroom WhatsApp Settings</h2>
-      <p style="font-size: 0.85rem; color: #64748b;">Update the main WhatsApp number for bookings, inquiries & job applications.</p>
+      <h2 style="font-size: 1.25rem; font-weight: 800; color: #0f172a; margin-bottom: 0.25rem;">⚙️ Showroom Settings</h2>
+      <p style="font-size: 0.85rem; color: #64748b;">Update showroom WhatsApp numbers and the featured walkaround video.</p>
 
       <form onsubmit="handleSaveSettings(event)">
         <div class="form-grid" style="grid-template-columns: 1fr;">
@@ -1200,8 +1282,13 @@
             <label for="settingSalesPhone2">Secondary Office Phone (Include 60)</label>
             <input type="text" id="settingSalesPhone2" placeholder="60162300198">
           </div>
+          <div class="form-group">
+            <label for="settingFeaturedYouTubeId">Featured YouTube Short / Video URL or ID *</label>
+            <input type="text" id="settingFeaturedYouTubeId" placeholder="https://youtube.com/shorts/... or 11-character ID" required>
+            <p style="font-size: 0.8rem; color: #64748b; margin-top: 0.35rem;">Paste a YouTube Shorts, watch, or youtu.be URL, or enter its 11-character video ID.</p>
+          </div>
         </div>
-        <button type="submit" class="btn-submit-publish">💾 Save Showroom Numbers</button>
+        <button type="submit" class="btn-submit-publish">💾 Save Showroom Settings</button>
       </form>
     </div>
   </div>
@@ -1234,12 +1321,15 @@
     let listenersStarted = false;
     let showroomSettings = {
       salesPhone1: "60163360198",
-      salesPhone2: "60162300198"
+      salesPhone2: "60162300198",
+      featuredYouTubeId: "oX7XJX15wOc"
     };
 
     let editingCarDocId = null;
     let editingPlateDocId = null;
     let editingCareerDocId = null;
+    let optimizedCarImages = [];
+    let optimizedCarImageObjectUrls = [];
 
     // ==========================================
     // 1. FIREBASE AUTHENTICATION LIFECYCLE
@@ -1312,6 +1402,17 @@
       return "assets/brand/logo.png";
     }
 
+    function getSafeAdminExternalURL(value) {
+      const url = String(value || "").trim();
+      if (!url) return "";
+      try {
+        const parsed = new URL(url);
+        if ((parsed.protocol === "http:" || parsed.protocol === "https:") && parsed.hostname) return url;
+      } catch (error) {
+        return "";
+      }
+      return "";
+    }
     function bindAdminRowActions(row, collectionName, item, list, label, editHandler, toggleHandler) {
       row.querySelectorAll("[data-admin-action]").forEach((button) => {
         button.addEventListener("click", () => {
@@ -1328,6 +1429,9 @@
         });
       });
     }
+    function normalizeCarStatus(status) {
+      return String(status || "").trim().toLowerCase() === "sold" ? "Sold" : "Available";
+    }
     function createSlug(prefix, text) {
       return prefix + "_" + (text || "item").toLowerCase().replace(/[^a-z0-9]+/g, "_").replace(/^_+|_+$/g, "");
     }
@@ -1338,7 +1442,7 @@
         .replace(/(https?:\/\/)/gi, "\n$1")
         .split(/\s+/)
         .map(u => u.trim())
-        .filter(u => u.startsWith("http"));
+        .filter(u => /^https?:\/\//i.test(u) || /^\/?assets\/(?:[A-Za-z0-9_-]+\/)*[A-Za-z0-9_.-]+\.(?:webp|png|jpe?g|gif|avif)$/i.test(u));
     }
 
     // ==========================================
@@ -1461,11 +1565,11 @@
       document.getElementById("totalCarsCount").innerText = carList.length;
       container.innerHTML = "";
 
-      const availableList = allCloudCars.filter(c => !c.status || c.status.toLowerCase() !== "sold");
-      const soldList = allCloudCars.filter(c => c.status && c.status.toLowerCase() === "sold");
+      const availableList = allCloudCars.filter(c => normalizeCarStatus(c.status) === "Available");
+      const soldList = allCloudCars.filter(c => normalizeCarStatus(c.status) === "Sold");
       const totalAvailableValue = availableList.reduce((acc, c) => acc + (Number(c.price) || 0), 0);
-      document.getElementById("kpiAvailable").innerText = `${availableList.length} Units`;
-      document.getElementById("kpiSold").innerText = `${soldList.length} Units`;
+      document.getElementById("kpiAvailable").innerText = availableList.length;
+      document.getElementById("kpiSold").innerText = soldList.length;
       document.getElementById("kpiValue").innerText = `RM ${totalAvailableValue.toLocaleString()}`;
 
       if (carList.length === 0) {
@@ -1474,7 +1578,8 @@
       }
 
       carList.forEach((car) => {
-        const isSold = car.status && car.status.toLowerCase() === "sold";
+        const status = normalizeCarStatus(car.status);
+        const isSold = status === "Sold";
         const trueIndex = allCloudCars.findIndex(c => c.docId === car.docId);
         const isFirst = trueIndex === 0;
         const isLast = trueIndex === allCloudCars.length - 1;
@@ -1502,21 +1607,27 @@
               <button type="button" class="btn-order-action" data-admin-action="move-bottom" ${isLast ? "disabled" : ""} title="Move to Bottom">🔻 Bottom</button>
             </div>
             <button type="button" class="btn-edit-full" data-admin-action="edit">✏️ Edit</button>
-            <button type="button" class="btn-toggle-status ${isSold ? "state-sold" : "state-available"}" data-admin-action="toggle">${isSold ? "🔴 SOLD (Relist)" : "🟢 AVAILABLE"}</button>
+            <select class="car-status-select ${isSold ? "state-sold" : "state-available"}" data-car-status aria-label="Status for ${escapeAdminHTML(car.title || "Vehicle")}">
+              <option value="Available" ${isSold ? "" : "selected"}>Available</option>
+              <option value="Sold" ${isSold ? "selected" : ""}>Sold</option>
+            </select>
             <button type="button" class="btn-delete-item" data-admin-action="delete" title="Delete Listing">🗑️</button>
           </div>
         `;
-        bindAdminRowActions(row, "cars", car, allCloudCars, car.title || "Vehicle", openEditCarModal, toggleCarStatus);
+        bindAdminRowActions(row, "cars", car, allCloudCars, car.title || "Vehicle", openEditCarModal);
+        const statusSelect = row.querySelector("[data-car-status]");
+        statusSelect.addEventListener("change", () => setCarStatus(car.docId, statusSelect.value, statusSelect, status));
         container.appendChild(row);
       });
     }
     function filterAdminList() {
       const q = document.getElementById("adminSearchInput").value.toLowerCase().trim();
-      const filtered = allCloudCars.filter(c =>
-        (c.title && c.title.toLowerCase().includes(q)) ||
-        (c.brand && c.brand.toLowerCase().includes(q)) ||
-        (c.year && c.year.toString().includes(q))
-      );
+      const statusFilter = document.getElementById("adminStatusFilter").value || "All";
+      const filtered = allCloudCars.filter((car) => {
+        const matchesStatus = statusFilter === "All" || normalizeCarStatus(car.status) === statusFilter;
+        const matchesSearch = [car.title, car.brand, car.year].some((value) => String(value || "").toLowerCase().includes(q));
+        return matchesStatus && matchesSearch;
+      });
       renderAdminCars(filtered);
     }
 
@@ -1536,6 +1647,7 @@
       switchCarEntryMode("easy");
 
       document.getElementById("addCarForm").reset();
+      clearOptimizedCarImages();
       document.getElementById("carTrans").value = "Automatic";
       document.getElementById("imagePreviewBox").src = "assets/brand/logo.png";
       document.getElementById("galleryCountBadge").innerText = "";
@@ -1547,6 +1659,7 @@
       const car = allCloudCars.find(c => c.docId === docId);
       if (!car) return;
 
+      clearOptimizedCarImages();
       editingCarDocId = docId;
       document.getElementById("carModalHeading").innerText = "Edit Vehicle Details";
       document.getElementById("carModalSub").innerText = "Modify any detail below and save changes directly to the live website.";
@@ -1564,6 +1677,7 @@
       document.getElementById("carBadge").value = car.badge || "";
       document.getElementById("carTrans").value = car.transmission || "Automatic";
       document.getElementById("carSalesPhone").value = car.salesPhone || "";
+      document.getElementById("carMudahUrl").value = car.mudahUrl || car.externalListingUrl || car.externalUrl || "";
       document.getElementById("carImage").value = car.mainImage || "";
       previewLiveImage(car.mainImage || "");
 
@@ -1579,6 +1693,7 @@
     }
 
     function closeAddCarModal() {
+      clearOptimizedCarImages();
       document.getElementById("addCarModal").style.display = "none";
       editingCarDocId = null;
     }
@@ -1595,19 +1710,150 @@
       if (badge) badge.innerText = urls.length > 0 ? `(${urls.length} photos detected)` : "";
     }
 
+    function createCarAssetSlug(title) {
+      return String(title || "vehicle").toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-+|-+$/g, "") || "vehicle";
+    }
+
+    function clearOptimizedCarImages() {
+      optimizedCarImageObjectUrls.forEach((url) => URL.revokeObjectURL(url));
+      optimizedCarImageObjectUrls = [];
+      optimizedCarImages = [];
+      const results = document.getElementById("carImageOptimizerResults");
+      const status = document.getElementById("carImageOptimizerStatus");
+      const usePathsButton = document.getElementById("useOptimizedImagePaths");
+      const fileInput = document.getElementById("carImageFiles");
+      if (results) results.innerHTML = "";
+      if (status) status.textContent = "";
+      if (usePathsButton) usePathsButton.classList.add("hidden");
+      if (fileInput) fileInput.value = "";
+    }
+
+    async function optimizeCarImageFile(file) {
+      const sourceUrl = URL.createObjectURL(file);
+      try {
+        const image = await new Promise((resolve, reject) => {
+          const sourceImage = new Image();
+          sourceImage.onload = () => resolve(sourceImage);
+          sourceImage.onerror = () => reject(new Error("The image could not be decoded."));
+          sourceImage.src = sourceUrl;
+        });
+        if (!image.naturalWidth || !image.naturalHeight) throw new Error("The image has invalid dimensions.");
+
+        const scale = Math.min(1, 1280 / image.naturalWidth);
+        const canvas = document.createElement("canvas");
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        const context = canvas.getContext("2d");
+        if (!context) throw new Error("Canvas image processing is unavailable.");
+        context.drawImage(image, 0, 0, canvas.width, canvas.height);
+
+        const blob = await new Promise((resolve, reject) => {
+          canvas.toBlob((output) => output ? resolve(output) : reject(new Error("WebP export failed.")), "image/webp", 0.8);
+        });
+        if (blob.type !== "image/webp") throw new Error("This browser does not support WebP export.");
+        return { blob: blob, width: canvas.width, height: canvas.height };
+      } finally {
+        URL.revokeObjectURL(sourceUrl);
+      }
+    }
+
+    function renderOptimizedCarImage(result) {
+      const results = document.getElementById("carImageOptimizerResults");
+      const item = document.createElement("div");
+      item.className = "image-optimizer-item";
+      const path = document.createElement("code");
+      path.className = "image-optimizer-path";
+      path.textContent = result.path;
+      const download = document.createElement("a");
+      download.className = "image-optimizer-download";
+      download.href = result.objectUrl;
+      download.download = result.filename;
+      download.textContent = `Download ${result.filename}`;
+      item.appendChild(path);
+      item.appendChild(download);
+      results.appendChild(item);
+    }
+
+    async function optimizeCarImageFiles(fileList) {
+      const files = Array.from(fileList || []);
+      if (files.length === 0) return;
+      clearOptimizedCarImages();
+
+      const title = document.getElementById("carTitle").value.trim();
+      const status = document.getElementById("carImageOptimizerStatus");
+      if (!title) {
+        status.textContent = "Enter the vehicle title before selecting photos so paths use the correct slug.";
+        return;
+      }
+
+      const slug = createCarAssetSlug(title);
+      const failures = [];
+      for (let index = 0; index < files.length; index += 1) {
+        status.textContent = `Optimizing photo ${index + 1} of ${files.length}...`;
+        try {
+          const optimized = await optimizeCarImageFile(files[index]);
+          const filename = `${index + 1}.webp`;
+          const result = {
+            filename: filename,
+            path: `assets/cars/${slug}/${filename}`,
+            objectUrl: URL.createObjectURL(optimized.blob)
+          };
+          optimizedCarImages.push(result);
+          optimizedCarImageObjectUrls.push(result.objectUrl);
+          renderOptimizedCarImage(result);
+        } catch (error) {
+          failures.push(`${files[index].name}: ${error.message}`);
+        }
+      }
+
+      const summary = `Optimized ${optimizedCarImages.length} of ${files.length} photo(s) as WebP (max width 1280px, 80% quality).`;
+      status.textContent = failures.length ? `${summary} Failed: ${failures.join("; ")}` : summary;
+      if (optimizedCarImages.length > 0) document.getElementById("useOptimizedImagePaths").classList.remove("hidden");
+    }
+
+    function refreshOptimizedCarImagePaths() {
+      if (optimizedCarImages.length === 0) return;
+      const slug = createCarAssetSlug(document.getElementById("carTitle").value.trim());
+      const pathNodes = document.querySelectorAll("#carImageOptimizerResults .image-optimizer-path");
+      optimizedCarImages.forEach((image, index) => {
+        image.path = `assets/cars/${slug}/${image.filename}`;
+        if (pathNodes[index]) pathNodes[index].textContent = image.path;
+      });
+    }
+    function useOptimizedCarImagePaths() {
+      if (optimizedCarImages.length === 0) return;
+      refreshOptimizedCarImagePaths();
+      const paths = optimizedCarImages.map((image) => image.path);
+      const mainImageInput = document.getElementById("carImage");
+      const galleryInput = document.getElementById("carGallery");
+      mainImageInput.value = paths[0];
+      galleryInput.value = paths.join("\n");
+      previewLiveImage(mainImageInput.value);
+      updateGalleryCount(galleryInput.value);
+      document.getElementById("carImageOptimizerStatus").textContent += " Add the downloaded files to these paths in your repository before deploying.";
+    }
+
     async function handleSaveCar(e) {
       e.preventDefault();
       const title = document.getElementById("carTitle").value.trim();
+      const existingCar = editingCarDocId ? allCloudCars.find(car => car.docId === editingCarDocId) : null;
       const docId = editingCarDocId || createSlug("car", title);
       const rawMainUrls = extractUrls(document.getElementById("carImage").value);
       const gallery = extractUrls(document.getElementById("carGallery").value);
+      const mudahUrlInput = document.getElementById("carMudahUrl").value.trim();
+      const mudahUrl = getSafeAdminExternalURL(mudahUrlInput);
 
       let mainImg = rawMainUrls.length > 0 ? rawMainUrls[0] : "";
       if (!mainImg && gallery.length > 0) mainImg = gallery[0];
       if (mainImg && !gallery.includes(mainImg)) gallery.unshift(mainImg);
 
       if (!mainImg) {
-        alert("Please provide at least one valid image URL.");
+        alert("Please provide at least one valid image URL or local assets path.");
+        return;
+      }
+
+      if (mudahUrlInput && !mudahUrl) {
+        alert("Please enter a valid external listing URL, or leave it blank.");
         return;
       }
 
@@ -1625,6 +1871,8 @@
         engine: document.getElementById("carEngine").value.trim() || "N/A",
         transmission: document.getElementById("carTrans").value.trim() || "Automatic",
         badge: document.getElementById("carBadge").value.trim(),
+        status: normalizeCarStatus(existingCar ? existingCar.status : "Available"),
+        mudahUrl: mudahUrl,
         mainImage: mainImg,
         gallery: gallery,
         description: document.getElementById("carDesc").value.trim() || "Puspakom inspected & 100% flood-free guaranteed.",
@@ -1697,6 +1945,15 @@
         return;
       }
 
+      const invalidExternalListing = parsedCars.some(car => {
+        const listingUrl = car.mudahUrl || car.externalListingUrl || car.externalUrl || "";
+        return Boolean(listingUrl) && !getSafeAdminExternalURL(listingUrl);
+      });
+      if (invalidExternalListing) {
+        alert("❌ Each external listing URL must be a valid HTTP or HTTPS URL.");
+        return;
+      }
+
       try {
         const batch = db.batch();
         parsedCars.forEach((car, idx) => {
@@ -1717,8 +1974,9 @@
             transmission: car.transmission || "Automatic",
             fuel: car.fuel || "Petrol",
             seats: Number(car.seats) || 5,
-            status: car.status || "Available",
+            status: normalizeCarStatus(car.status),
             badge: car.badge || "",
+            mudahUrl: getSafeAdminExternalURL(car.mudahUrl || car.externalListingUrl || car.externalUrl || ""),
             mainImage: car.mainImage || gallery[0] || "",
             gallery: gallery,
             description: car.description || "Puspakom inspected & 100% flood-free guaranteed.",
@@ -1750,11 +2008,21 @@
       }
     }
 
-    async function toggleCarStatus(docId, currentStatus) {
-      const newStatus = (currentStatus && currentStatus.toLowerCase() === "sold") ? "Available" : "Sold";
+    async function setCarStatus(docId, newStatus, statusSelect, previousStatus) {
+      if (newStatus !== "Available" && newStatus !== "Sold") {
+        statusSelect.value = previousStatus;
+        alert("Choose either Available or Sold.");
+        return;
+      }
+
+      statusSelect.classList.toggle("state-available", newStatus === "Available");
+      statusSelect.classList.toggle("state-sold", newStatus === "Sold");
       try {
         await db.collection("cars").doc(docId).update({ status: newStatus });
       } catch (err) {
+        statusSelect.value = previousStatus;
+        statusSelect.classList.toggle("state-available", previousStatus === "Available");
+        statusSelect.classList.toggle("state-sold", previousStatus === "Sold");
         alert("Failed to update status: " + err.message);
       }
     }
@@ -1992,11 +2260,12 @@
     }
 
     // ==========================================
-    // 8. SHOWROOM SETTINGS (WHATSAPP NUMBERS)
+    // 8. SHOWROOM SETTINGS
     // ==========================================
     function openSettingsModal() {
       document.getElementById("settingSalesPhone1").value = showroomSettings.salesPhone1 || "60163360198";
       document.getElementById("settingSalesPhone2").value = showroomSettings.salesPhone2 || "60162300198";
+      document.getElementById("settingFeaturedYouTubeId").value = showroomSettings.featuredYouTubeId || "oX7XJX15wOc";
       document.getElementById("settingsModal").style.display = "flex";
     }
 
@@ -2004,23 +2273,58 @@
       document.getElementById("settingsModal").style.display = "none";
     }
 
+    function extractYouTubeVideoId(value) {
+      const input = String(value || "").trim();
+      if (/^[A-Za-z0-9_-]{11}$/.test(input)) return input;
+
+      let url;
+      try {
+        url = new URL(/^[a-z][a-z\d+.-]*:/i.test(input) ? input : `https://${input}`);
+      } catch (error) {
+        return "";
+      }
+
+      if (url.protocol !== "http:" && url.protocol !== "https:") return "";
+      const hostname = url.hostname.toLowerCase().replace(/^www\./, "");
+      let videoId = "";
+      if (hostname === "youtu.be") {
+        videoId = url.pathname.split("/").filter(Boolean)[0] || "";
+      } else if (hostname === "youtube.com" || hostname === "m.youtube.com") {
+        if (url.pathname === "/watch") {
+          videoId = url.searchParams.get("v") || "";
+        } else {
+          const pathMatch = url.pathname.match(/^\/(?:shorts|embed|live)\/([^/]+)/);
+          videoId = pathMatch ? pathMatch[1] : "";
+        }
+      }
+
+      return /^[A-Za-z0-9_-]{11}$/.test(videoId) ? videoId : "";
+    }
+
     async function handleSaveSettings(e) {
       e.preventDefault();
       const phone1 = document.getElementById("settingSalesPhone1").value.replace(/[^0-9]/g, "");
       const phone2 = document.getElementById("settingSalesPhone2").value.replace(/[^0-9]/g, "");
+      const featuredYouTubeId = extractYouTubeVideoId(document.getElementById("settingFeaturedYouTubeId").value);
 
       if (!phone1) {
         alert("Please enter a valid primary WhatsApp number.");
         return;
       }
 
+      if (!featuredYouTubeId) {
+        alert("Please enter a valid YouTube video URL or 11-character ID.");
+        return;
+      }
+
       try {
         await db.collection("settings").doc("general").set({
           salesPhone1: phone1,
-          salesPhone2: phone2
+          salesPhone2: phone2,
+          featuredYouTubeId: featuredYouTubeId
         }, { merge: true });
         closeSettingsModal();
-        alert("✅ Showroom WhatsApp numbers updated live!");
+        alert("✅ Showroom settings updated live!");
       } catch (err) {
         alert("Failed to save settings: " + err.message);
       }
@@ -2060,6 +2364,7 @@
           const docId = createSlug("car", car.title);
           insBatch.set(db.collection("cars").doc(docId), {
             ...car,
+            status: normalizeCarStatus(car.status),
             orderIndex: idx,
             createdAt: firebase.firestore.FieldValue.serverTimestamp()
           });
@@ -2162,8 +2467,9 @@
         transmission: c.transmission || "Automatic",
         fuel: c.fuel || "Petrol",
         seats: Number(c.seats) || 5,
-        status: c.status || "Available",
+        status: normalizeCarStatus(c.status),
         badge: c.badge || "",
+        mudahUrl: getSafeAdminExternalURL(c.mudahUrl || c.externalListingUrl || c.externalUrl || ""),
         description: c.description || "",
         highlights: Array.isArray(c.highlights) ? c.highlights : [],
         mainImage: c.mainImage || "",

@@ -1,0 +1,11 @@
+# OS & Editor junk
+.DS_Store
+Thumbs.db
+.vscode/
+
+# Dependencies & logs
+node_modules/
+*.log
+
+# Local AI planning scratchpad & private files
+PLAN.md
