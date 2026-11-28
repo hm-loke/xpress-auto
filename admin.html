@@ -487,19 +487,13 @@
     .state-available { background: #16a34a; color: #ffffff; }
     .state-sold { background: #dc2626; color: #ffffff; }
 
-    .car-status-select {
-      min-width: 132px;
-      padding: 0.68rem 0.75rem;
-      border: none;
-      border-radius: 8px;
-      font-size: 0.82rem;
-      font-weight: 800;
-      cursor: pointer;
-      box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+    .car-status-toggle {
+      min-width: 116px;
+      text-align: center;
     }
 
-    .car-status-select:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
-
+    .car-status-toggle:focus-visible { outline: 3px solid #93c5fd; outline-offset: 2px; }
+    .car-status-toggle:disabled { opacity: 0.65; cursor: wait; }
     .btn-delete-item {
       background: #ffffff;
       border: 1px solid #cbd5e1;
@@ -827,6 +821,11 @@
     }
     .btn-toggle-status {
       justify-content: center;
+    }
+    .car-status-toggle {
+      width: 100%;
+      min-width: 0;
+      white-space: normal;
     }
     .form-grid, .entry-mode-tabs {
        grid-template-columns: 1fr;
@@ -1423,7 +1422,7 @@
             case "move-top": moveItemToExtreme(collectionName, list, item.docId, "top"); break;
             case "move-bottom": moveItemToExtreme(collectionName, list, item.docId, "bottom"); break;
             case "edit": editHandler(item.docId); break;
-            case "toggle": toggleHandler(item.docId, item.status); break;
+            case "toggle": toggleHandler(item.docId, item.status, button); break;
             case "delete": deleteDocConfirmed(collectionName, item.docId, label); break;
           }
         });
@@ -1607,16 +1606,11 @@
               <button type="button" class="btn-order-action" data-admin-action="move-bottom" ${isLast ? "disabled" : ""} title="Move to Bottom">🔻 Bottom</button>
             </div>
             <button type="button" class="btn-edit-full" data-admin-action="edit">✏️ Edit</button>
-            <select class="car-status-select ${isSold ? "state-sold" : "state-available"}" data-car-status aria-label="Status for ${escapeAdminHTML(car.title || "Vehicle")}">
-              <option value="Available" ${isSold ? "" : "selected"}>Available</option>
-              <option value="Sold" ${isSold ? "selected" : ""}>Sold</option>
-            </select>
+            <button type="button" class="btn-toggle-status car-status-toggle ${isSold ? "state-sold" : "state-available"}" data-admin-action="toggle" data-status="${status}" aria-label="Currently ${status}. Click to mark this vehicle ${isSold ? "Available" : "Sold"}." title="Click to mark as ${isSold ? "Available" : "Sold"}">${isSold ? "🔴 Sold" : "🟢 Available"}</button>
             <button type="button" class="btn-delete-item" data-admin-action="delete" title="Delete Listing">🗑️</button>
           </div>
         `;
-        bindAdminRowActions(row, "cars", car, allCloudCars, car.title || "Vehicle", openEditCarModal);
-        const statusSelect = row.querySelector("[data-car-status]");
-        statusSelect.addEventListener("change", () => setCarStatus(car.docId, statusSelect.value, statusSelect, status));
+        bindAdminRowActions(row, "cars", car, allCloudCars, car.title || "Vehicle", openEditCarModal, toggleCarStatus);
         container.appendChild(row);
       });
     }
@@ -2008,25 +2002,31 @@
       }
     }
 
-    async function setCarStatus(docId, newStatus, statusSelect, previousStatus) {
-      if (newStatus !== "Available" && newStatus !== "Sold") {
-        statusSelect.value = previousStatus;
-        alert("Choose either Available or Sold.");
-        return;
-      }
+    async function toggleCarStatus(docId, currentStatus, statusButton) {
+      const previousStatus = normalizeCarStatus(statusButton.dataset.status || currentStatus);
+      const newStatus = previousStatus === "Sold" ? "Available" : "Sold";
+      const applyStatus = (status) => {
+        const isSold = status === "Sold";
+        statusButton.dataset.status = status;
+        statusButton.classList.toggle("state-available", !isSold);
+        statusButton.classList.toggle("state-sold", isSold);
+        statusButton.textContent = isSold ? "🔴 Sold" : "🟢 Available";
+        statusButton.setAttribute("aria-label", `Currently ${status}. Click to mark this vehicle ${isSold ? "Available" : "Sold"}.`);
+        statusButton.title = `Click to mark as ${isSold ? "Available" : "Sold"}`;
+        statusButton.closest(".car-row").classList.toggle("is-sold-row", isSold);
+      };
 
-      statusSelect.classList.toggle("state-available", newStatus === "Available");
-      statusSelect.classList.toggle("state-sold", newStatus === "Sold");
+      statusButton.disabled = true;
+      applyStatus(newStatus);
       try {
         await db.collection("cars").doc(docId).update({ status: newStatus });
       } catch (err) {
-        statusSelect.value = previousStatus;
-        statusSelect.classList.toggle("state-available", previousStatus === "Available");
-        statusSelect.classList.toggle("state-sold", previousStatus === "Sold");
+        applyStatus(previousStatus);
         alert("Failed to update status: " + err.message);
+      } finally {
+        statusButton.disabled = false;
       }
     }
-
     // ==========================================
     // 6. VIP NUMBER PLATES MANAGEMENT
     // ==========================================

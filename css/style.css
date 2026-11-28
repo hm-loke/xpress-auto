@@ -296,6 +296,7 @@ nav a:hover {
 
 .dealer-meta-grid {
   display: flex;
+  margin: 0;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
@@ -310,9 +311,15 @@ nav a:hover {
 }
 
 .dealer-meta-grid > div {
+  display: flex;
+  align-items: baseline;
+  gap: 0.3rem;
+  min-width: 0;
   white-space: nowrap;
 }
 
+.dealer-meta-grid dt, .dealer-meta-grid dd { margin: 0; }
+.dealer-meta-grid dd { min-width: 0; overflow-wrap: anywhere; }
 .share-profile-container {
   display: flex;
   align-items: center;
@@ -1777,6 +1784,18 @@ html, body {
   display: none;
 }
 
+.mobile-sticky-bar a,
+.mobile-sticky-bar a:link,
+.mobile-sticky-bar a:visited,
+.mobile-sticky-bar a:hover,
+.mobile-sticky-bar a:focus,
+.mobile-sticky-bar a:active,
+.mobile-sticky-bar button,
+.mobile-sticky-bar button:hover,
+.mobile-sticky-bar button:focus,
+.mobile-sticky-bar button:active {
+  text-decoration: none;
+}
 @media (max-width: 768px) {
   body {
     padding-bottom: 4.5rem;
@@ -1865,18 +1884,29 @@ html, body {
 
   .dealer-meta-grid {
     display: grid;
-    grid-template-columns: 1fr 1fr;
-    gap: 0.5rem 0.8rem;
+    grid-template-columns: 1fr;
+    gap: 0.5rem;
+    min-width: 0;
+    max-width: 100%;
     padding: 0.75rem 0.8rem;
     font-size: 0.75rem;
     flex-wrap: wrap;
     overflow-x: visible;
   }
-
   .dealer-meta-grid > div {
+    display: grid;
+    grid-template-columns: max-content minmax(0, 1fr);
+    gap: 0 0.45rem;
+    min-width: 0;
+    max-width: 100%;
     white-space: normal;
   }
 
+  .dealer-meta-grid dd {
+    min-width: 0;
+    max-width: 100%;
+    overflow-wrap: anywhere;
+  }
   .share-profile-container {
     border-top: 1px dashed var(--border);
     padding-top: 0.9rem;
@@ -1939,6 +1969,7 @@ html, body {
     border-radius: 8px;
     white-space: nowrap;
     margin: 0;
+    min-width: 0;
   }
 
   .sticky-call {
@@ -1949,6 +1980,14 @@ html, body {
   .sticky-wa {
     background: var(--green-wa);
     color: white;
+  }
+}
+
+@media (max-width: 400px) {
+  .mobile-sticky-bar a, .mobile-sticky-bar button {
+    gap: 0.1rem;
+    padding: 0 0.2rem;
+    font-size: 0.72rem;
   }
 }
 
