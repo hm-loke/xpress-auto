@@ -133,15 +133,13 @@
       </div>
     </div>
 
-    <nav>
-      <a href="#inventory" onclick="switchViewCategory('cars')">Cars In Stock</a>
+    <nav class="nav-links">
+      <a href="#inventory" onclick="switchViewCategory('cars')">Stock</a>
       <a href="#inventory" onclick="switchViewCategory('plates')">VIP Plates</a>
       <a href="#services">Services</a>
-      <a href="#calculator">Loan Calculator</a>
-      <a href="#tradein">Trade-In</a>
+      <a href="#calculator">Calculator</a>
       <a href="#contact">Location</a>
-      <button type="button" onclick="openCareerModal()" class="btn-career-nav">💼 Careers / Jawatan Kosong</button>
-      <a href="mailto:xpressusedcar600198@gmail.com?subject=General%20Showroom%20Inquiry%20-%20Xpress%20Auto%20Sdn%20Bhd" data-sales-email class="btn-email-header">✉️ Email Us</a>
+      <button type="button" onclick="openCareerModal()" class="btn-career-nav">💼 Careers</button>
       <a href="https://wa.me/60163360198" data-sales-wa class="btn-wa-header" target="_blank" rel="noopener">💬 WhatsApp</a>
       <button type="button" id="themeToggleBtn" class="theme-toggle" onclick="toggleTheme()" aria-label="Switch to dark theme" aria-pressed="false">🌙 Dark</button>
     </nav>
@@ -158,10 +156,10 @@
           📅 Book Test Drive / Appointment
         </button>
         <a href="#inventory" onclick="switchViewCategory('cars')" class="btn-hero-browse">
-          🚗 View Showroom Stock
+          🚗 View Cars
         </a>
-        <a href="mailto:xpressusedcar600198@gmail.com?subject=Vehicle%20Inquiry%20-%20Xpress%20Auto%20Sdn%20Bhd" data-sales-email class="btn-hero-browse">
-          ✉️ Email Sales Admin
+        <a href="#inventory" onclick="switchViewCategory('plates', true)" class="btn-hero-browse">
+          🔢 VIP Plates
         </a>
       </div>
 

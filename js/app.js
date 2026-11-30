@@ -504,7 +504,7 @@ function copyCarPitch(car) {
 // ==========================================
 // 3. CATEGORY SWITCHER (CARS vs PLATES)
 // ==========================================
-function switchViewCategory(category) {
+function switchViewCategory(category, scrollToInventory = false) {
   currentView = category;
 
   const tabCars = document.getElementById("tabCars");
@@ -527,6 +527,15 @@ function switchViewCategory(category) {
     if (carsView) carsView.classList.add("hidden");
     if (platesView) platesView.classList.remove("hidden");
     renderPlatesGrid();
+  }
+
+  if (scrollToInventory) {
+    const inventorySection = document.getElementById("inventory");
+    if (inventorySection) {
+      requestAnimationFrame(() => {
+        inventorySection.scrollIntoView({ behavior: "smooth", block: "start" });
+      });
+    }
   }
 }
 

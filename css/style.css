@@ -98,17 +98,19 @@ header {
   display: block;
 }
 
-nav {
+.nav-links {
   display: flex;
   align-items: center;
+  gap: 0.7rem;
+  min-width: 0;
 }
 
 nav a {
-  margin-left: 1.1rem;
   text-decoration: none;
   color: var(--text);
   font-weight: 600;
   font-size: 0.88rem;
+  white-space: nowrap;
   transition: color 0.2s;
   cursor: pointer;
 }
@@ -127,7 +129,6 @@ nav a:hover {
 }
 
 .btn-career-nav {
-  margin-left: 1.1rem;
   background: #eff6ff;
   color: var(--accent);
   border: 1px solid #bfdbfe;
@@ -136,6 +137,7 @@ nav a:hover {
   font-weight: 700;
   font-size: 0.84rem;
   cursor: pointer;
+  white-space: nowrap;
   transition: all 0.2s;
 }
 
@@ -149,6 +151,7 @@ nav a:hover {
   background: var(--green-wa);
   color: white !important;
   padding: 0.5rem 1rem;
+  white-space: nowrap;
   border-radius: 6px;
   transition: background 0.2s, transform 0.15s !important;
 }
@@ -159,7 +162,6 @@ nav a:hover {
 }
 
 .theme-toggle {
-  margin-left: 1.1rem;
   padding: 0.45rem 0.7rem;
   border: 1px solid var(--border);
   border-radius: 6px;
@@ -1812,6 +1814,20 @@ html, body {
 .mobile-sticky-bar button:active {
   text-decoration: none;
 }
+@media (max-width: 1100px) {
+  header {
+    flex-direction: column;
+    gap: 0.75rem;
+    padding-inline: 1rem;
+  }
+
+  .nav-links {
+    flex-wrap: wrap;
+    justify-content: center;
+    width: 100%;
+  }
+}
+
 @media (max-width: 768px) {
   body {
     padding-bottom: 4.5rem;
@@ -1858,6 +1874,23 @@ html, body {
 
   .top-bar {
     display: none;
+  }
+
+  nav a, .btn-career-nav, .btn-wa-header, .theme-toggle {
+    min-width: 0;
+  }
+
+  .hero-cta-row {
+    width: 100%;
+    max-width: 22rem;
+    margin-inline: auto;
+    flex-direction: column;
+    align-items: stretch;
+  }
+
+  .btn-hero-book, .btn-hero-browse {
+    width: 100%;
+    min-width: 0;
   }
 
   .hero h1 {
@@ -2067,6 +2100,7 @@ html, body {
   font-size: 0.95rem;
   cursor: pointer;
   box-shadow: 0 6px 18px rgba(217, 119, 6, 0.35);
+  white-space: nowrap;
   transition: transform 0.2s, background 0.2s;
 }
 
@@ -2084,6 +2118,7 @@ html, body {
   font-weight: 700;
   font-size: 0.95rem;
   text-decoration: none;
+  white-space: nowrap;
   transition: background 0.2s, transform 0.2s;
 }
 
